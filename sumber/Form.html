@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <?!= include('Tema'); ?>
+  <style>
+    .wrap { max-width: 520px; }
+    .jenis-hero {
+      border-radius: 24px; padding: 18px; margin: 4px 0 14px; color: #fff; position: relative; overflow: hidden;
+      background: var(--hero); box-shadow: 0 14px 34px rgba(49, 46, 129, .3); transition: background .3s ease;
+    }
+    .jenis-hero.masuk { background: linear-gradient(140deg, #064e3b 0%, #047857 50%, #10b981 100%); box-shadow: 0 14px 34px rgba(4, 120, 87, .3); }
+    .jenis-hero.keluar { background: linear-gradient(140deg, #4c0519 0%, #9f1239 50%, #e11d48 100%); box-shadow: 0 14px 34px rgba(159, 18, 57, .3); }
+    .jenis-hero::after { content: ''; position: absolute; width: 200px; height: 200px; right: -60px; top: -90px; border-radius: 50%; border: 30px solid rgba(255, 255, 255, .07); }
+    .jenis-hero > * { position: relative; z-index: 1; }
+    .toggle-jenis { display: flex; background: rgba(0, 0, 0, .18); border-radius: 14px; padding: 4px; gap: 4px; }
+    .toggle-jenis button {
+      flex: 1; border: 0; background: transparent; color: rgba(255, 255, 255, .75); padding: 10px; border-radius: 11px;
+      font-weight: 800; font-size: 13.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .toggle-jenis button.active { background: #fff; color: #0f172a; box-shadow: 0 4px 12px rgba(0, 0, 0, .15); }
+    .total-label { font-size: 12.5px; font-weight: 700; opacity: .8; margin-top: 16px; }
+    .total-nilai { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin-top: 2px; }
+    .total-sub { font-size: 12px; opacity: .8; font-weight: 600; }
+
+    .section-title { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 10px; }
+    .section-title h2 { margin: 0; font-size: 14.5px; font-weight: 800; }
+    .item-row {
+      display: grid; grid-template-columns: 1fr 1fr 38px; gap: 8px; margin-bottom: 8px; padding: 10px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+    }
+    .item-row .item-nama { grid-column: 1 / 4; }
+    .item-row input, .item-row select {
+      width: 100%; padding: 10px 11px; font-size: 13.5px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface); color: var(--text); min-width: 0; outline: none; -webkit-appearance: none; appearance: none;
+    }
+    .item-row input:focus, .item-row select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .item-row .hapus-item {
+      border: 0; border-radius: 10px; background: var(--expense-soft); color: var(--expense); font-weight: 800; cursor: pointer;
+      display: grid; place-items: center; font-size: 14px;
+    }
+    .item-row .hapus-item.hidden { visibility: hidden; }
+    .item-row .item-sub { grid-column: 1 / 4; }
+    .item-row .item-sub.kosong { color: var(--muted); }
+
+    .foto-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .foto-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 16px; cursor: pointer;
+      border: 1.5px dashed var(--border-2); background: var(--surface-2); color: var(--text-2); font-size: 12.5px; font-weight: 700;
+    }
+    .foto-btn svg { width: 22px; height: 22px; color: var(--primary); }
+    .foto-input-hidden { display: none; }
+    #fotoPreview { display: none; width: 100%; max-height: 220px; object-fit: contain; border-radius: 16px; margin-top: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+    #aiBtn {
+      width: 100%; margin-top: 10px; background: linear-gradient(135deg, #7c3aed, #4f46e5); color: #fff;
+      box-shadow: 0 8px 20px rgba(124, 58, 237, .3);
+    }
+    #aiNote { display: none; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); font-size: 12.5px; font-weight: 700; }
+    #status { display: none; margin-top: 12px; padding: 11px 13px; border-radius: 12px; font-size: 13px; font-weight: 700; }
+    #status.success { display: block; background: var(--income-soft); color: var(--income); }
+    #status.error { display: block; background: var(--expense-soft); color: var(--expense); }
+    #submitBtn { width: 100%; margin-top: 4px; padding: 15px; font-size: 15px; }
+    .ringkas-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 4px 0; }
+    .ringkas-row span:first-child { color: var(--muted); font-weight: 600; }
+    .ringkas-row span:last-child { font-weight: 700; text-align: right; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="app-bar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">Catat Transaksi</div>
+          <div class="brand-sub">Keuangan</div>
+        </div>
+      </div>
+      <div class="bar-actions">
+        <button class="icon-btn" data-ganti-tema title="Ganti tema">
+          <svg class="ikon-gelap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ikon-terang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="jenis-hero masuk" id="jenisHero">
+      <div class="toggle-jenis">
+        <button id="btnMasuk" class="active" onclick="pilihJenis('Masuk')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>Pemasukan</button>
+        <button id="btnKeluar" onclick="pilihJenis('Keluar')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Pengeluaran</button>
+      </div>
+      <input type="hidden" id="jenis" value="Masuk">
+      <div class="total-label">Total</div>
+      <div class="total-nilai angka" id="heroTotal">Rp0</div>
+      <div class="total-sub" id="heroSub">Isi rincian item di bawah</div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <div class="field">
+          <label for="tanggal">Tanggal</label>
+          <input type="date" id="tanggal">
+        </div>
+        <div class="field">
+          <label for="toko">Toko / sumber</label>
+          <input type="text" id="toko" placeholder="Opsional" oninput="hitungRingkasan()">
+        </div>
+      </div>
+
+      <div class="section-title"><h2>Rincian item</h2><span class="badge netral" id="jumlahItem">1 item</span></div>
+      <div id="itemsList"></div>
+      <button type="button" class="btn btn-dashed" id="tambahItemBtn" onclick="tambahItemBaris()">+ Tambah item</button>
+    </section>
+
+    <section class="card">
+      <div class="section-title"><h2>Foto bukti</h2><span class="badge netral">opsional</span></div>
+      <div class="foto-grid">
+        <div class="foto-btn" onclick="document.getElementById('fotoKamera').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          Ambil foto</div>
+        <div class="foto-btn" onclick="document.getElementById('fotoGaleri').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+          Dari galeri</div>
+      </div>
+      <input type="file" id="fotoKamera" class="foto-input-hidden" accept="image/*" capture="environment" onchange="previewFoto(event)">
+      <input type="file" id="fotoGaleri" class="foto-input-hidden" accept="image/*" onchange="previewFoto(event)">
+      <img id="fotoPreview" alt="Pratinjau foto">
+      <button class="btn" id="aiBtn" onclick="identifikasiAI()" style="display:none;">✨ Baca otomatis dengan AI</button>
+      <div id="aiNote"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-title"><h2>Ringkasan</h2></div>
+      <div class="field">
+        <label for="kategoriRingkasan">Kategori</label>
+        <select id="kategoriRingkasan" onchange="terapkanKategoriSeragam()"></select>
+        <div class="hint">Mengikuti kategori tiap item ("Multi Kategori" bila berbeda). Pilih satu kategori untuk menyeragamkan semua item.</div>
+      </div>
+      <!-- Deskripsi tidak ditampilkan; tetap disusun otomatis dan disimpan ke sheet. -->
+      <input type="hidden" id="deskripsiRingkasan">
+      <div class="ringkas-row"><span>Total harga</span><span class="angka"><input type="text" id="totalDisplay" readonly value="Rp0" style="border:0;background:transparent;text-align:right;font-weight:800;font-size:16px;color:var(--text);width:100%;padding:0;outline:none;"></span></div>
+    </section>
+
+    <button class="btn btn-primary" id="submitBtn" onclick="submitForm()">Simpan Transaksi</button>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    let fotoBase64 = null;
+    let fotoMime = null;
+    let fotoNama = null;
+    let kategoriKeluarCache = [];
+    let kategoriMasukCache = [];
+    let petaSub = {};          // kategori -> [{nama, dompet, untuk}] dari budget
+    let itemCounter = 0;
+
+    document.getElementById('tanggal').valueAsDate = new Date();
+
+    function esc(s) { return CK.esc(s); }
+
+    // ============ MUAT KATEGORI ============
+    function muatSemuaKategori(cb) {
+      let sisa = 3;
+      function selesai() { sisa--; if (sisa === 0) cb(); }
+      google.script.run
+        .withSuccessHandler(function (m) { petaSub = m || {}; selesai(); })
+        .withFailureHandler(function () { petaSub = {}; selesai(); })
+        .getDaftarSubKategori();
+      google.script.run
+        .withSuccessHandler(function (l) { kategoriMasukCache = l || []; selesai(); })
+        .withFailureHandler(function () { kategoriMasukCache = []; selesai(); })
+        .getKategoriList('Masuk');
+      google.script.run
+        .withSuccessHandler(function (l) { kategoriKeluarCache = l || []; selesai(); })
+        .withFailureHandler(function () { kategoriKeluarCache = []; selesai(); })
+        .getKategoriList('Keluar');
+    }
+
+    function daftarKategoriAktif() {
+      const jenis = document.getElementById('jenis').value;
+      const list = jenis === 'Masuk' ? kategoriMasukCache : kategoriKeluarCache;
+      return list.length ? list : ['Lain-lain'];
+    }
+
+    // ============ JENIS TRANSAKSI ============
+    function pilihJenis(jenis) {
+      document.getElementById('jenis').value = jenis;
+      document.getElementById('btnMasuk').classList.toggle('active', jenis === 'Masuk');
+      document.getElementById('btnKeluar').classList.toggle('active', jenis === 'Keluar');
+      document.getElementById('jenisHero').className = 'jenis-hero ' + (jenis === 'Masuk' ? 'masuk' : 'keluar');
+      bangunOpsiRingkasan();
+      refreshKategoriOptionsSemuaBaris();
+      hitungRingkasan();
+    }
+
+    // ============ DAFTAR ITEM ============
+    function opsiKategoriHTML(terpilih) {
+      const daftar = daftarKategoriAktif();
+      let cocok = daftar.filter(function (k) { return String(k).toLowerCase() === String(terpilih || '').toLowerCase(); })[0];
+      if (!cocok) cocok = daftar[0];
+      return daftar.map(function (k) {
+        return '<option value="' + esc(k) + '"' + (k === cocok ? ' selected' : '') + '>' + esc(k) + '</option>';
+      }).join('');
+    }
+
+    // ---- Sub-kategori (dari budget) ----
+    function opsiSubHTML(kategori, terpilih) {
+      const list = (petaSub[kategori] || []).map(function (x) { return x.nama; });
+      if (terpilih && list.indexOf(terpilih) === -1) list.push(terpilih);
+      return '<option value="">' + (list.length ? 'Sub-kategori (opsional)' : 'Belum ada sub-kategori di budget') + '</option>' +
+        list.map(function (n) { return '<option value="' + esc(n) + '"' + (n === terpilih ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+    }
+    function aturSubBaris(row, terpilih) {
+      const sel = row.querySelector('.item-sub');
+      const kat = row.querySelector('.item-kategori').value;
+      const keluar = document.getElementById('jenis').value === 'Keluar';
+      sel.innerHTML = opsiSubHTML(kat, terpilih === undefined ? sel.value : terpilih);
+      sel.style.display = keluar ? '' : 'none';
+      sel.classList.toggle('kosong', !sel.value);
+    }
+    function gantiKategoriBaris(sel) { aturSubBaris(sel.closest('.item-row'), ''); hitungRingkasan(); }
+
+    function tambahItemBaris(nama, harga, kategori, tanpaFokus, sub) {
+      itemCounter++;
+      const html =
+        '<div class="item-row" data-id="' + itemCounter + '">' +
+          '<input type="text" class="item-nama" value="' + esc(nama || '') + '" placeholder="Nama item" oninput="hitungRingkasan()">' +
+          '<input type="number" class="item-harga" inputmode="numeric" value="' + (harga ? Number(harga) : '') + '" placeholder="Harga (Rp)" min="0" oninput="hitungRingkasan()">' +
+          '<select class="item-kategori" onchange="gantiKategoriBaris(this)">' + opsiKategoriHTML(kategori) + '</select>' +
+          '<button type="button" class="hapus-item" onclick="hapusBarisItem(this)" title="Hapus item">✕</button>' +
+          '<select class="item-sub" onchange="this.classList.toggle(\'kosong\', !this.value)"></select>' +
+        '</div>';
+      document.getElementById('itemsList').insertAdjacentHTML('beforeend', html);
+      const rows = document.querySelectorAll('#itemsList .item-row');
+      aturSubBaris(rows[rows.length - 1], sub || '');
+      perbaruiTombolHapus();
+      hitungRingkasan();
+      if (!nama && !tanpaFokus) {
+        const inp = rows[rows.length - 1].querySelector('.item-nama');
+        if (inp) inp.focus();
+      }
+    }
+
+    function hapusBarisItem(el) {
+      const rows = document.querySelectorAll('#itemsList .item-row');
+      if (rows.length <= 1) return;
+      el.closest('.item-row').remove();
+      perbaruiTombolHapus();
+      hitungRingkasan();
+    }
+
+    function perbaruiTombolHapus() {
+      const rows = document.querySelectorAll('#itemsList .item-row');
+      rows.forEach(function (r) {
+        const btn = r.querySelector('.hapus-item');
+        if (btn) btn.classList.toggle('hidden', rows.length <= 1);
+      });
+    }
+
+    function refreshKategoriOptionsSemuaBaris() {
+      document.querySelectorAll('#itemsList .item-kategori').forEach(function (sel) {
+        sel.innerHTML = opsiKategoriHTML(sel.value);
+        aturSubBaris(sel.closest('.item-row'));
+      });
+    }
+
+    function ambilSemuaItem() {
+      const items = [];
+      document.querySelectorAll('#itemsList .item-row').forEach(function (r) {
+        const nama = r.querySelector('.item-nama').value.trim();
+        const harga = Number(r.querySelector('.item-harga').value) || 0;
+        const kategori = r.querySelector('.item-kategori').value;
+        const subKategori = document.getElementById('jenis').value === 'Keluar' ? r.querySelector('.item-sub').value : '';
+        items.push({ nama: nama, harga: harga, kategori: kategori, subKategori: subKategori });
+      });
+      return items;
+    }
+
+    function formatRupiahJS(n) { return CK.rp(n); }
+
+    // ============ RINGKASAN ============
+    function hitungRingkasan() {
+      const items = ambilSemuaItem().filter(function (it) { return it.nama; });
+
+      const total = items.reduce(function (a, b) { return a + b.harga; }, 0);
+      document.getElementById('totalDisplay').value = formatRupiahJS(total);
+      document.getElementById('heroTotal').textContent = formatRupiahJS(total);
+      const jumlahBaris = document.querySelectorAll('#itemsList .item-row').length;
+      document.getElementById('jumlahItem').textContent = jumlahBaris + ' item';
+      document.getElementById('heroSub').textContent = items.length
+        ? items.length + ' item' + (document.getElementById('toko').value.trim() ? ' · ' + document.getElementById('toko').value.trim() : '')
+        : 'Isi rincian item di bawah';
+
+      const toko = document.getElementById('toko').value.trim().replace(/,/g, '');
+      const parts = [];
+      if (toko) parts.push(toko);
+      items.forEach(function (it) { parts.push(it.nama.replace(/,/g, '') + ' (' + formatRupiahJS(it.harga) + ')'); });
+      document.getElementById('deskripsiRingkasan').value = parts.join(', ');
+
+      sinkronKategoriRingkasan(items);
+    }
+
+    function bangunOpsiRingkasan() {
+      const select = document.getElementById('kategoriRingkasan');
+      const html = daftarKategoriAktif().map(function (k) {
+        return '<option value="' + esc(k) + '">' + esc(k) + '</option>';
+      }).join('') + '<option value="Multi Kategori">Multi Kategori (beda-beda per item)</option>';
+      select.innerHTML = html;
+    }
+
+    function sinkronKategoriRingkasan(items) {
+      const select = document.getElementById('kategoriRingkasan');
+      if (!select.options.length) bangunOpsiRingkasan();
+      const katUnik = Array.from(new Set(items.map(function (it) { return it.kategori; }).filter(Boolean)));
+      if (katUnik.length > 1) select.value = 'Multi Kategori';
+      else if (katUnik.length === 1) select.value = katUnik[0];
+    }
+
+    function terapkanKategoriSeragam() {
+      const kategoriBaru = document.getElementById('kategoriRingkasan').value;
+      if (kategoriBaru !== 'Multi Kategori') {
+        document.querySelectorAll('#itemsList .item-kategori').forEach(function (sel) {
+          sel.value = kategoriBaru;
+          aturSubBaris(sel.closest('.item-row'), '');
+        });
+      }
+      hitungRingkasan();
+    }
+
+    // ============ FOTO BUKTI ============
+    function previewFoto(event) {
+      const file = event.target.files[0];
+      if (!file) {
+        fotoBase64 = null;
+        document.getElementById('fotoPreview').style.display = 'none';
+        document.getElementById('aiBtn').style.display = 'none';
+        return;
+      }
+      fotoMime = file.type;
+      fotoNama = file.name;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        fotoBase64 = e.target.result;
+        const img = document.getElementById('fotoPreview');
+        img.src = fotoBase64;
+        img.style.display = 'block';
+        document.getElementById('aiBtn').style.display = 'flex';
+        document.getElementById('aiNote').style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Mengecilkan foto khusus untuk dibaca AI (foto asli tetap disimpan utuh ke Drive).
+    function kecilkanUntukAI(dataUrl, maksSisi) {
+      return new Promise(function (selesai) {
+        const img = new Image();
+        img.onload = function () {
+          const skala = Math.min(1, maksSisi / Math.max(img.naturalWidth, img.naturalHeight));
+          if (skala >= 1 && dataUrl.length < 1500000) { selesai({ data: dataUrl, mime: fotoMime || 'image/jpeg' }); return; }
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.naturalWidth * skala);
+          c.height = Math.round(img.naturalHeight * skala);
+          const g = c.getContext('2d');
+          g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
+          g.drawImage(img, 0, 0, c.width, c.height);
+          selesai({ data: c.toDataURL('image/jpeg', 0.85), mime: 'image/jpeg' });
+        };
+        img.onerror = function () { selesai({ data: dataUrl, mime: fotoMime || 'image/jpeg' }); };
+        img.src = dataUrl;
+      });
+    }
+
+    function identifikasiAI() {
+      if (!fotoBase64) return;
+      const btn = document.getElementById('aiBtn');
+      btn.disabled = true;
+      btn.textContent = '✨ Membaca foto & memisah item…';
+      kecilkanUntukAI(fotoBase64, 1800).then(function (foto) { kirimKeAI(foto, btn); });
+    }
+
+    function kirimKeAI(foto, btn) {
+      google.script.run
+        .withSuccessHandler(function (hasil) {
+          btn.disabled = false;
+          btn.textContent = '✨ Baca otomatis dengan AI';
+
+          pilihJenis(hasil.jenis);
+          document.getElementById('tanggal').value = hasil.tanggal;
+          document.getElementById('toko').value = hasil.toko || '';
+
+          const items = (hasil.items && hasil.items.length)
+            ? hasil.items
+            : [{ nama: hasil.deskripsi || 'Transaksi', harga: hasil.jumlah || 0, kategori: hasil.kategori || '' }];
+
+          document.getElementById('itemsList').innerHTML = '';
+          itemCounter = 0;
+          items.forEach(function (it) { tambahItemBaris(it.nama, it.harga, it.kategori, true, it.subKategori); });
+          perbaruiTombolHapus();
+          hitungRingkasan();
+
+          const totalItem = items.reduce(function (s, it) { return s + (Number(it.harga) || 0); }, 0);
+          let catatan = 'AI' + (hasil.sumberAI ? ' (' + hasil.sumberAI + ')' : '') + ' membaca ' + items.length + ' item. Cek/koreksi dulu sebelum simpan.';
+          if (hasil.jumlah && Math.abs(hasil.jumlah - totalItem) > 0) {
+            catatan += ' Total di nota ' + formatRupiahJS(hasil.jumlah) + ', total item ' + formatRupiahJS(totalItem) +
+              ' (selisih bisa dari pajak/diskon/ongkir — tambahkan sebagai item kalau perlu).';
+          }
+          const note = document.getElementById('aiNote');
+          note.textContent = catatan;
+          note.style.display = 'block';
+          showStatus('Berhasil dibaca AI! Cek rincian item sebelum menyimpan.', true);
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = '✨ Baca otomatis dengan AI';
+          showStatus('Gagal identifikasi: ' + err.message, false);
+        })
+        .analisisFotoAI(foto.data, foto.mime);
+    }
+
+    function showStatus(message, isSuccess) {
+      const el = document.getElementById('status');
+      el.textContent = message;
+      el.className = isSuccess ? 'success' : 'error';
+      CK.toast(message, isSuccess ? 'ok' : 'err');
+    }
+
+    function resetForm() {
+      document.getElementById('toko').value = '';
+      document.getElementById('itemsList').innerHTML = '';
+      itemCounter = 0;
+      tambahItemBaris(null, null, null, true);
+      document.getElementById('fotoKamera').value = '';
+      document.getElementById('fotoGaleri').value = '';
+      document.getElementById('fotoPreview').style.display = 'none';
+      document.getElementById('aiBtn').style.display = 'none';
+      document.getElementById('aiNote').style.display = 'none';
+      fotoBase64 = null;
+      document.getElementById('tanggal').valueAsDate = new Date();
+      hitungRingkasan();
+    }
+
+    function submitForm() {
+      const jenis = document.getElementById('jenis').value;
+      const tanggal = document.getElementById('tanggal').value;
+      const semua = ambilSemuaItem();
+      const items = semua.filter(function (it) { return it.nama; });
+
+      if (!tanggal) { showStatus('Mohon isi tanggal.', false); return; }
+      if (semua.some(function (it) { return !it.nama && it.harga > 0; })) {
+        showStatus('Ada item yang sudah ada harganya tapi Nama Item-nya kosong. Isi namanya atau hapus barisnya.', false);
+        return;
+      }
+      if (!items.length) { showStatus('Mohon isi minimal 1 rincian item (Nama Item).', false); return; }
+      const total = items.reduce(function (a, b) { return a + b.harga; }, 0);
+      if (total <= 0) { showStatus('Mohon isi harga item dengan benar (total harus lebih dari 0).', false); return; }
+
+      const katUnik = Array.from(new Set(items.map(function (it) { return it.kategori; }).filter(Boolean)));
+      const kategoriRingkasan = katUnik.length > 1 ? 'Multi Kategori' : (katUnik[0] || 'Lain-lain');
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan…';
+
+      const data = {
+        tanggal: tanggal,
+        jenis: jenis,
+        kategori: kategoriRingkasan,
+        deskripsi: document.getElementById('deskripsiRingkasan').value,
+        toko: document.getElementById('toko').value.trim(),
+        jumlah: total,
+        fotoBase64: fotoBase64,
+        fotoMime: fotoMime,
+        fotoNama: fotoNama,
+        items: items
+      };
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Transaksi';
+          showStatus(res.message, true);
+          resetForm();
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Transaksi';
+          showStatus('Gagal menyimpan: ' + err.message, false);
+        })
+        .saveTransaction(data);
+    }
+
+    // ============ INIT ============
+    muatSemuaKategori(function () {
+      pilihJenis('Masuk');
+      if (!document.querySelectorAll('#itemsList .item-row').length) tambahItemBaris(null, null, null, true);
+    });
+  </script>
+</body>
+</html>

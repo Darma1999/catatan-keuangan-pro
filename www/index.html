@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catatan Keuangan</title>
+<meta name="theme-color" content="#f3f5fa" id="metaTema">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+  :root {
+    --bg: #f3f5fa; --surface: #ffffff; --border: #e4e8f1; --text: #0f172a; --muted: #8a94a8;
+    --primary: #4f46e5; --primary-soft: #eef0ff; --expense: #e11d48; --ok: #059669;
+  }
+  body.gelap {
+    --bg: #0a0f1c; --surface: #121a2c; --border: #22304a; --text: #e6eaf2; --muted: #6f7c96;
+    --primary: #8b93ff; --primary-soft: #1d2244; --expense: #fb7185; --ok: #34d399;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--text); }
+  body { display: flex; flex-direction: column; transition: background .25s ease; }
+  [hidden] { display: none !important; }
+  #wrap { position: relative; flex: 1; margin-top: env(safe-area-inset-top); }
+  #wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
+  #wrap iframe.hide { visibility: hidden; }
+  #mesin { display: none; }
+
+  #nav {
+    display: flex; background: var(--surface); border-top: 1px solid var(--border);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(15, 23, 42, .05);
+  }
+  #nav button {
+    flex: 1; border: 0; background: none; padding: 4px 0; font-size: 11.5px; font-weight: 700; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; font-family: inherit;
+  }
+  #nav .pil { width: 56px; height: 30px; border-radius: 999px; display: grid; place-items: center; transition: background .2s ease; }
+  #nav svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #nav button.on { color: var(--primary); }
+  #nav button.on .pil { background: var(--primary-soft); }
+  #nav button.kecil { flex: 0 0 56px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 12px;
+    background: var(--primary); color: #fff; font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer; text-decoration: none; }
+  .btn.abu { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  .btn.merah { background: transparent; color: var(--expense); border: 1px solid var(--border); }
+
+  /* Layar masuk & memuat */
+  .layar { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: max(24px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom));
+    background: radial-gradient(120% 80% at 50% 0%, #2b2a7a 0, #0a0f1c 65%); color: #e8f0f6; overflow-y: auto; }
+  .layar .box { width: 100%; max-width: 380px; }
+  .layar img { width: 84px; height: 84px; border-radius: 22px; box-shadow: 0 12px 30px #0008; margin-bottom: 16px; }
+  .layar h1 { font-size: 22px; margin: 0 0 6px; font-weight: 800; }
+  .layar p { margin: 0; color: #a9b7c8; font-size: 14.5px; line-height: 1.55; }
+  .layar ul { text-align: left; margin: 18px 0 22px; padding: 14px 16px 14px 34px; background: #ffffff0d; border: 1px solid #ffffff1a; border-radius: 14px; color: #cfdae6; font-size: 13.5px; line-height: 1.55; }
+  .layar li + li { margin-top: 6px; }
+  .tGoogle { width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #fff; color: #1f2937; font: 700 16px system-ui, sans-serif;
+    display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer; }
+  .tGoogle[disabled] { opacity: .65; }
+  .tGoogle svg { width: 22px; height: 22px; }
+  .layar .err { min-height: 20px; margin-top: 12px; color: #ff9a8a; font-size: 13.5px; font-weight: 600; }
+  .layar a { color: #cfe3f3; }
+  .spin { width: 42px; height: 42px; border-radius: 50%; border: 4px solid #ffffff22; border-top-color: #8b93ff; margin: 0 auto 18px; animation: putar 0.9s linear infinite; }
+  @keyframes putar { to { transform: rotate(360deg); } }
+
+  /* Pengaturan */
+  #setelan { position: fixed; inset: 0; background: rgba(8, 12, 24, .55); display: none; align-items: flex-end; z-index: 20; }
+  #setelan.tampil { display: flex; }
+  #setelan .sheet { width: 100%; max-height: 92vh; overflow-y: auto; background: var(--surface); border-radius: 22px 22px 0 0; padding: 18px 18px calc(22px + env(safe-area-inset-bottom)); }
+  #setelan h3 { margin: 0 0 14px; font-size: 18px; }
+  .baris { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+  .baris .ik { width: 38px; height: 38px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; flex: none; font-size: 18px; }
+  .baris .tx { flex: 1; min-width: 0; }
+  .baris .k { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .baris .v { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+  .baris .v.ok { color: var(--ok); } .baris .v.no { color: var(--expense); }
+  .baris a.mini, .baris button.mini { font: 700 13px system-ui, sans-serif; color: var(--primary); background: none; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; text-decoration: none; cursor: pointer; white-space: nowrap; }
+  #setelan .aksi { display: flex; gap: 10px; margin-top: 14px; }
+  #setelan .aksi .btn { flex: 1; }
+  #toastApp { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 12px;
+    font-size: 13.5px; font-weight: 600; z-index: 60; max-width: 90vw; text-align: center; display: none; }
+</style>
+</head>
+<body>
+<script src="lisensi.js"></script>
+
+<!-- Layar masuk Google -->
+<div class="layar" id="layarMasuk" hidden>
+  <div class="box">
+    <img src="icon-192.png" alt="">
+    <h1>Masuk dengan Google</h1>
+    <p>Catatan keuangan Anda disimpan di Google Drive milik Anda sendiri.</p>
+    <ul>
+      <li>Aplikasi membuat satu spreadsheet <b>"Catatan Keuangan"</b> di Drive Anda.</li>
+      <li>Aplikasi hanya bisa membuka file yang dibuatnya sendiri, bukan file lain di Drive Anda.</li>
+      <li>Penjual aplikasi tidak bisa melihat data Anda.</li>
+    </ul>
+    <button class="tGoogle" id="tMasuk" type="button">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+      <span>Masuk dengan Google</span>
+    </button>
+    <div class="err" id="errMasuk" role="alert"></div>
+    <p style="font-size:12px;margin-top:14px">Dengan masuk, Anda menyetujui <a href="https://darma1999.github.io/website_ds/privasi.html" target="_blank" rel="noopener">Kebijakan Privasi</a>.</p>
+  </div>
+</div>
+
+<!-- Layar memuat -->
+<div class="layar" id="layarMuat" hidden>
+  <div class="box">
+    <div class="spin"></div>
+    <h1 id="muatJudul">Menyiapkan data…</h1>
+    <p id="muatTeks">Menghubungkan ke Google Drive Anda.</p>
+    <div class="err" id="errMuat" role="alert"></div>
+    <div id="muatAksi" hidden style="margin-top:16px;display:flex;gap:10px;justify-content:center">
+      <button class="btn" type="button" onclick="siapkanData()">Coba lagi</button>
+      <button class="btn abu" type="button" onclick="keluarAkun()">Ganti akun</button>
+    </div>
+  </div>
+</div>
+
+<div id="wrap">
+  <iframe id="f-input" allow="camera; clipboard-write"></iframe>
+  <iframe id="f-dashboard" class="hide" allow="camera; clipboard-write"></iframe>
+  <iframe id="f-investasi" class="hide" allow="camera; clipboard-write"></iframe>
+</div>
+<iframe id="mesin" src="mesin.html" title="mesin" tabindex="-1" aria-hidden="true"></iframe>
+
+<nav id="nav">
+  <button id="b-input" class="on" onclick="buka('input')">
+    <span class="pil"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>Catat</button>
+  <button id="b-dashboard" onclick="buka('dashboard')">
+    <span class="pil"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/></svg></span>Dashboard</button>
+  <button id="b-investasi" onclick="buka('investasi')">
+    <span class="pil"><svg viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>Investasi</button>
+  <button class="kecil" onclick="bukaSetelan()" title="Pengaturan">
+    <span class="pil"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Atur</button>
+</nav>
+
+<div id="setelan" onclick="if (event.target === this) tutupSetelan()">
+  <div class="sheet" role="dialog" aria-label="Pengaturan">
+    <h3>Pengaturan</h3>
+    <div class="baris"><div class="ik">👤</div><div class="tx"><div class="k">Akun Google</div><div class="v" id="sEmail">-</div></div></div>
+    <div class="baris"><div class="ik">📄</div><div class="tx"><div class="k">Data tersimpan di</div><div class="v">Google Drive › Catatan Keuangan</div></div>
+      <a class="mini" id="sBukaSheet" href="#" target="_blank" rel="noopener">Buka</a></div>
+    <div class="baris"><div class="ik">🤖</div><div class="tx"><div class="k">Baca nota dengan AI</div><div class="v" id="sAI">-</div></div>
+      <a class="mini" id="sAIwa" href="#" target="_blank" rel="noopener" hidden>Aktifkan</a></div>
+    <div class="baris"><div class="ik">🔑</div><div class="tx"><div class="k">Lisensi</div><div class="v" id="sLis">-</div></div></div>
+    <div class="baris"><div class="ik">🔄</div><div class="tx"><div class="k">Sinkronkan</div><div class="v" style="font-weight:500;font-size:13px">Muat ulang data jika Anda mengubah spreadsheet langsung di Google Sheets.</div></div>
+      <button class="mini" type="button" onclick="sinkronkan()">Muat ulang</button></div>
+    <div class="aksi">
+      <button class="btn merah" type="button" onclick="keluarAkun()">Keluar akun</button>
+      <button class="btn" type="button" onclick="tutupSetelan()">Tutup</button>
+    </div>
+  </div>
+</div>
+<div id="toastApp" role="status"></div>
+
+<script>
+  /* ===== Konfigurasi ===== */
+  var WEB_CLIENT_ID = '__WEB_CLIENT_ID__';
+  var SCOPE_DRIVE = 'https://www.googleapis.com/auth/drive.file';
+  var NAMA_FILE = 'Catatan Keuangan';
+  var WA = 'https://wa.me/6281249272083?text=';
+
+  var TAB = ['input', 'dashboard', 'investasi'];
+  var HALAMAN = { input: 'form.html', dashboard: 'dashboard.html', investasi: 'investasi.html' };
+  var aktif = 'input', dimuat = {};
+  var SL = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.SocialLogin;
+  var sesi = { token: null, exp: 0, email: ambil('ck-email') };
+  var GAS = null;
+
+  function ambil(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function simpan(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }
+  function $(id) { return document.getElementById(id); }
+  function toast(t) { var el = $('toastApp'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { el.style.display = 'none'; }, 3800); }
+
+  /* ===== Login Google ===== */
+  var loginSiap = null;
+  function siapkanLogin() {
+    if (!loginSiap) loginSiap = SL ? SL.initialize({ google: { webClientId: WEB_CLIENT_ID, mode: 'online' } }) : Promise.resolve();
+    return loginSiap;
+  }
+  async function loginGoogle(diam) {
+    await siapkanLogin();
+    if (!SL) {
+      if (window.__tokenUji) { sesi.token = await window.__tokenUji(); sesi.exp = Date.now() + 50 * 60000; sesi.email = sesi.email || 'uji@contoh.com'; simpan('ck-email', sesi.email); return; }
+      throw new Error('Login Google hanya tersedia di aplikasi Android.');
+    }
+    var opsi = { scopes: [SCOPE_DRIVE] };
+    if (diam) { opsi.filterByAuthorizedAccounts = true; opsi.autoSelectEnabled = true; }
+    var r = await SL.login({ provider: 'google', options: opsi });
+    var res = (r && r.result) || r || {};
+    if (!res.accessToken || !res.accessToken.token) throw new Error('Izin Google Drive belum diberikan. Coba masuk lagi dan setujui akses.');
+    sesi.token = res.accessToken.token;
+    sesi.exp = Date.now() + 50 * 60000;
+    var email = (res.profile && res.profile.email) || sesi.email;
+    if (sesi.email && email && sesi.email !== email) { simpan('ck-sheet', ''); }
+    sesi.email = email; simpan('ck-email', email);
+  }
+  var tokenJanji = null;
+  function ambilToken() {
+    if (sesi.token && Date.now() < sesi.exp) return Promise.resolve(sesi.token);
+    if (!tokenJanji) {
+      tokenJanji = loginGoogle(true).catch(function () { return loginGoogle(false); })
+        .then(function () { return sesi.token; })
+        .finally(function () { tokenJanji = null; });
+    }
+    return tokenJanji;
+  }
+
+  /* ===== Spreadsheet milik pengguna ===== */
+  async function api(method, url, body) {
+    var tok = await ambilToken();
+    var opt = { method: method, headers: { Authorization: 'Bearer ' + tok } };
+    if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    var r = await fetch(url, opt);
+    var t = await r.text();
+    if (!r.ok) {
+      var pesan = t; try { pesan = JSON.parse(t).error.message; } catch (e) {}
+      throw new Error('Google (' + r.status + '): ' + String(pesan).slice(0, 200));
+    }
+    return t ? JSON.parse(t) : {};
+  }
+  async function cariAtauBuatSheet() {
+    var simpanan = ambil('ck-sheet');
+    if (simpanan) {
+      try {
+        var m = await api('GET', 'https://www.googleapis.com/drive/v3/files/' + simpanan + '?fields=id,trashed');
+        if (m && m.id && !m.trashed) return { id: m.id, baru: false };
+      } catch (e) {}
+    }
+    var q = "mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and appProperties has { key='ckApp' and value='1' }";
+    var hasil = await api('GET', 'https://www.googleapis.com/drive/v3/files?orderBy=createdTime&pageSize=10&fields=files(id,name)&q=' + encodeURIComponent(q));
+    if (hasil.files && hasil.files.length) { simpan('ck-sheet', hasil.files[0].id); return { id: hasil.files[0].id, baru: false }; }
+    var tz = 'Asia/Jakarta'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (e) {}
+    var ss = await api('POST', 'https://sheets.googleapis.com/v4/spreadsheets', {
+      properties: { title: NAMA_FILE, locale: 'id_ID', timeZone: tz },
+      sheets: [{ properties: { title: 'Transaksi' } }]
+    });
+    await api('PATCH', 'https://www.googleapis.com/drive/v3/files/' + ss.spreadsheetId, { appProperties: { ckApp: '1' }, description: 'Dibuat oleh aplikasi Catatan Keuangan (Mine Software).' });
+    simpan('ck-sheet', ss.spreadsheetId);
+    return { id: ss.spreadsheetId, baru: true };
+  }
+
+  /* ===== Alur mulai ===== */
+  function tampilLayar(id) { ['layarMasuk', 'layarMuat'].forEach(function (x) { $(x).hidden = x !== id; }); }
+  function pesanMuat(judul, teks) { $('muatJudul').textContent = judul; $('muatTeks').textContent = teks || ''; }
+
+  var mesinSiap = new Promise(function (res) {
+    var f = $('mesin');
+    function cek() { try { if (f.contentWindow && f.contentWindow.GAS) return res(f.contentWindow.GAS); } catch (e) {} setTimeout(cek, 50); }
+    cek();
+  });
+
+  async function masuk() {
+    var t = $('tMasuk'); t.disabled = true; $('errMasuk').textContent = '';
+    try {
+      sesi.token = null;
+      await loginGoogle(false);
+      await siapkanData();
+    } catch (e) {
+      var m = (e && e.message) || String(e);
+      if (/cancel|batal|dismiss/i.test(m)) m = 'Masuk dibatalkan.';
+      $('errMasuk').textContent = m;
+      tampilLayar('layarMasuk');
+    } finally { t.disabled = false; }
+  }
+  $('tMasuk').addEventListener('click', masuk);
+
+  async function siapkanData() {
+    tampilLayar('layarMuat');
+    $('errMuat').textContent = ''; $('muatAksi').hidden = true;
+    try {
+      pesanMuat('Menyiapkan data…', 'Mencari spreadsheet Catatan Keuangan di Google Drive Anda.');
+      var ss = await cariAtauBuatSheet();
+      if (ss.baru) pesanMuat('Membuat spreadsheet baru…', 'Ini hanya terjadi sekali.');
+      GAS = await mesinSiap;
+      window.GAS = GAS;
+      await GAS.mulai({ ssId: ss.id, email: sesi.email, token: ambilToken, props: { OPENROUTER_API_KEY: MMLisensi.kunciAI() } });
+      pesanMuat('Hampir selesai…', 'Menyiapkan sheet dan folder foto nota.');
+      await GAS.run('setupAwal', []);
+      if (ss.baru) await GAS.run('setupInvestasi', []);
+      tampilLayar(null);
+      dimuat = {};
+      tampil('input'); muat('input');
+    } catch (e) {
+      pesanMuat('Belum berhasil', '');
+      $('errMuat').textContent = (e && e.message) || String(e);
+      $('muatAksi').hidden = false;
+    }
+  }
+
+  async function keluarAkun() {
+    try { if (SL) await SL.logout({ provider: 'google' }); } catch (e) {}
+    sesi = { token: null, exp: 0, email: '' };
+    simpan('ck-email', ''); simpan('ck-sheet', '');
+    TAB.forEach(function (h) { $('f-' + h).removeAttribute('src'); });
+    dimuat = {};
+    tutupSetelan();
+    tampilLayar('layarMasuk');
+  }
+
+  async function sinkronkan() {
+    if (!GAS) return;
+    tutupSetelan();
+    try { await GAS.muatUlang(); dimuat = {}; muat(aktif); toast('Data dimuat ulang dari Google Drive.'); }
+    catch (e) { toast('Gagal memuat ulang: ' + e.message); }
+  }
+
+  async function mulai() {
+    await MMLisensi.siap();
+    MMLisensi.padaKunciAI(function (k) { if (GAS) GAS.aturProp({ OPENROUTER_API_KEY: k }); });
+    if (!sesi.email) { tampilLayar('layarMasuk'); return; }
+    tampilLayar('layarMuat');
+    pesanMuat('Masuk…', sesi.email);
+    try { await ambilToken(); }
+    catch (e) { $('errMasuk').textContent = 'Silakan masuk lagi.'; tampilLayar('layarMasuk'); return; }
+    siapkanData();
+  }
+
+  /* ===== Tab halaman ===== */
+  function muat(h) { $('f-' + h).src = HALAMAN[h] + '?v=' + Date.now(); dimuat[h] = true; }
+  function tampil(h) {
+    aktif = h;
+    TAB.forEach(function (x) {
+      $('f-' + x).classList.toggle('hide', x !== h);
+      $('b-' + x).classList.toggle('on', x === h);
+    });
+  }
+  function buka(h) {
+    if (!GAS) return;
+    var dari = aktif;
+    tampil(h);
+    if (!dimuat[h] || (h === 'dashboard' && dari === 'input')) muat(h);
+  }
+  // Link antar-halaman dari kode asli (mis. tombol Investasi di Dashboard).
+  window.bukaUrl = function (url) {
+    var page = null;
+    try { page = new URL(url).searchParams.get('page'); } catch (e) {}
+    var h = (page === null || page === '' || page === 'form') ? 'input' : (TAB.indexOf(page) > -1 ? page : aktif);
+    tampil(h); muat(h);
+  };
+
+  function terapkanTemaNav(gelap) {
+    document.body.classList.toggle('gelap', gelap);
+    $('metaTema').setAttribute('content', gelap ? '#0a0f1c' : '#f3f5fa');
+  }
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || !d.ck) return;
+    if (d.ck === 'halo' && e.source) { try { e.source.postMessage({ ck: 'aplikasi' }, '*'); } catch (err) {} }
+    else if (d.ck === 'tema') { terapkanTemaNav(!!d.gelap); simpan('ck-tema-nav', d.gelap ? '1' : ''); }
+    else if (d.ck === 'buka' && d.url) { window.bukaUrl(String(d.url)); }
+  });
+  if (ambil('ck-tema-nav')) terapkanTemaNav(true);
+
+  /* ===== Pengaturan ===== */
+  function bukaSetelan() {
+    $('sEmail').textContent = sesi.email || '-';
+    var info = GAS ? GAS.infoSheet() : null;
+    $('sBukaSheet').href = info ? info.url : '#';
+    var lis = MMLisensi.info() || {};
+    $('sLis').textContent = (lis.key || '-') + (lis.exp ? ' · s/d ' + new Date(lis.exp).toLocaleDateString('id-ID') : '');
+    var ai = !!MMLisensi.kunciAI();
+    $('sAI').textContent = ai ? 'Aktif' : 'Belum aktif';
+    $('sAI').className = 'v ' + (ai ? 'ok' : 'no');
+    $('sAIwa').hidden = ai;
+    $('sAIwa').href = WA + encodeURIComponent('Halo Mine Software, mohon aktifkan fitur AI baca nota untuk lisensi ' + (lis.key || '') + '.');
+    $('setelan').classList.add('tampil');
+  }
+  function tutupSetelan() { $('setelan').classList.remove('tampil'); }
+
+  /* Tombol kembali Android */
+  var App = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App;
+  if (App) App.addListener('backButton', function () {
+    if ($('setelan').classList.contains('tampil')) { tutupSetelan(); return; }
+    if (aktif !== 'input' && GAS) buka('input');
+    else App.exitApp();
+  });
+
+  mulai();
+</script>
+</body>
+</html>

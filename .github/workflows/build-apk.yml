@@ -1,0 +1,56 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Cek kunci tanda tangan
+        env:
+          KS: ${{ secrets.CK_KEYSTORE_B64 }}
+        run: '[ -n "$KS" ] || { echo "::error::Secret CK_KEYSTORE_B64 belum diisi"; exit 1; }'
+      - name: Siapkan halaman dari kode sumber
+        run: python3 tools/bangun.py
+      - run: npm install
+      - name: Buat proyek Android
+        run: npx cap add android
+      - name: Pasang MainActivity
+        run: cp native/MainActivity.java android/app/src/main/java/id/minesoftware/catatankeuangan/MainActivity.java
+      - name: Pasang logo aplikasi
+        run: npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#3730a3' --splashBackgroundColor '#0a0f1c' --splashBackgroundColorDark '#0a0f1c'
+      - run: npx cap sync android
+      - name: Build APK rilis
+        run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease
+      - name: Tanda tangani APK (kunci tetap, wajib untuk login Google)
+        env:
+          KS: ${{ secrets.CK_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.CK_KEYSTORE_PASS }}
+        run: |
+          echo "$KS" | base64 -d > rilis.jks
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          IN=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          $BT/zipalign -f -p 4 "$IN" aligned.apk
+          $BT/apksigner sign --ks rilis.jks --ks-key-alias catatankeuangan --ks-pass env:KS_PASS --key-pass env:KS_PASS --out CatatanKeuangan.apk aligned.apk
+          $BT/apksigner verify --print-certs CatatanKeuangan.apk | grep -i sha-1
+          rm -f rilis.jks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CatatanKeuangan-apk
+          path: CatatanKeuangan.apk
+      - name: Terbitkan di Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Catatan Keuangan v${{ github.run_number }}
+          body: ${{ github.event.head_commit.message }}
+          files: CatatanKeuangan.apk
+          make_latest: true

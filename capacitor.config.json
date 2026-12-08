@@ -1,0 +1,9 @@
+{
+  "appId": "id.minesoftware.catatankeuangan",
+  "appName": "Catatan Keuangan",
+  "webDir": "www",
+  "android": { "backgroundColor": "#0a0f1c" },
+  "plugins": {
+    "SocialLogin": { "providers": { "google": true, "facebook": false, "apple": true, "twitter": false } }
+  }
+}
