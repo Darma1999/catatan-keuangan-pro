@@ -13,3 +13,9 @@ Penjual tidak bisa melihat data pembeli.
 Memperbarui fitur dari aplikasi pribadi: salin ulang file Apps Script ke `sumber/`, commit, push. Actions membangun APK baru.
 
 Secret repo yang dibutuhkan: `CK_KEYSTORE_B64`, `CK_KEYSTORE_PASS` (kunci tanda tangan tetap; SHA-1 terdaftar di Google Cloud).
+
+## Pembaruan di dalam aplikasi
+Setiap build menghasilkan `CatatanKeuangan.apk` dan `catatan-keuangan-update.json` (Releases repo ini).
+Agar HP pengguna mendapat tawaran update, salin keduanya ke repo `website_ds` di folder `unduh/`.
+Aplikasi memeriksa `https://darma1999.github.io/website_ds/unduh/catatan-keuangan-update.json` (tiap 6 jam, atau lewat menu Atur ▸ Periksa pembaruan).
+Nomor build = nomor run Actions (versionCode).
