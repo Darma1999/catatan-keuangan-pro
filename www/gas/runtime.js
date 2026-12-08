@@ -76,11 +76,15 @@
     return r;
   }
 
-  async function googleAsync(method, url, body) {
+  async function googleAsync(method, url, body, ulang) {
     var tok = await st.token();
     var opt = { method: method, headers: { Authorization: 'Bearer ' + tok } };
     if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
     var r = await fetch(url, opt);
+    if (r.status === 401 && !ulang && st.tokenDitolak) {
+      await st.tokenDitolak();
+      return googleAsync(method, url, body, true);
+    }
     var teks = await r.text();
     if (!r.ok) {
       var e = new Error('Google (' + r.status + '): ' + ringkasError(teks));
@@ -828,7 +832,7 @@
      * opsi: { ssId, email, token: async () => accessToken, props: {OPENROUTER_API_KEY: ...} }
      */
     mulai: async function (opsi) {
-      st.ssId = opsi.ssId; st.email = opsi.email || ''; st.token = opsi.token;
+      st.ssId = opsi.ssId; st.email = opsi.email || ''; st.token = opsi.token; st.tokenDitolak = opsi.tokenDitolak || null;
       st.overlayProps = Object.assign({ OPENROUTER_API_KEY: '' }, opsi.props || {});
       st.tokenNow = await st.token();
       await muatSpreadsheet();

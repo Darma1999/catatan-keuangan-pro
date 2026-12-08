@@ -144,6 +144,8 @@
     <div class="baris"><div class="ik">🤖</div><div class="tx"><div class="k">Baca nota dengan AI</div><div class="v" id="sAI">-</div></div>
       <a class="mini" id="sAIwa" href="#" target="_blank" rel="noopener" hidden>Aktifkan</a></div>
     <div class="baris"><div class="ik">🔑</div><div class="tx"><div class="k">Lisensi</div><div class="v" id="sLis">-</div></div></div>
+    <div class="baris"><div class="ik">⬆️</div><div class="tx"><div class="k">Versi aplikasi</div><div class="v" id="sVer">-</div></div>
+      <button class="mini" type="button" onclick="tutupSetelan(); window.ckUpdate && ckUpdate.periksa()">Periksa pembaruan</button></div>
     <div class="baris"><div class="ik">🔄</div><div class="tx"><div class="k">Sinkronkan</div><div class="v" style="font-weight:500;font-size:13px">Muat ulang data jika Anda mengubah spreadsheet langsung di Google Sheets.</div></div>
       <button class="mini" type="button" onclick="sinkronkan()">Muat ulang</button></div>
     <div class="aksi">
@@ -166,11 +168,14 @@
   var aktif = 'input', dimuat = {};
   var SL = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.SocialLogin;
   var sesi = { token: null, exp: 0, email: ambil('ck-email') };
+  // Token akses disimpan di HP (berlaku ±1 jam) supaya membuka ulang aplikasi tidak perlu ke Google lagi.
+  try { var tk = JSON.parse(ambil('ck-tok') || 'null'); if (tk && tk.e > Date.now() + 60000 && tk.m === sesi.email) { sesi.token = tk.t; sesi.exp = tk.e; } } catch (e) {}
   var GAS = null;
 
   function ambil(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function simpan(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }
   function $(id) { return document.getElementById(id); }
+  window.toast = toast;
   function toast(t) { var el = $('toastApp'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { el.style.display = 'none'; }, 3800); }
 
   /* ===== Login Google ===== */
@@ -186,7 +191,8 @@
       throw new Error('Login Google hanya tersedia di aplikasi Android.');
     }
     var opsi = { scopes: [SCOPE_DRIVE] };
-    if (diam) { opsi.filterByAuthorizedAccounts = true; opsi.autoSelectEnabled = true; }
+    // Diam-diam: akun yang sudah pernah dipilih dipakai otomatis, tanpa layar pilih akun.
+    if (diam) { opsi.style = 'bottom'; opsi.filterByAuthorizedAccounts = true; opsi.autoSelectEnabled = true; }
     var r = await SL.login({ provider: 'google', options: opsi });
     var res = (r && r.result) || r || {};
     if (!res.accessToken || !res.accessToken.token) throw new Error('Izin Google Drive belum diberikan. Coba masuk lagi dan setujui akses.');
@@ -195,6 +201,7 @@
     var email = (res.profile && res.profile.email) || sesi.email;
     if (sesi.email && email && sesi.email !== email) { simpan('ck-sheet', ''); }
     sesi.email = email; simpan('ck-email', email);
+    simpan('ck-tok', JSON.stringify({ t: sesi.token, e: sesi.exp, m: email }));
   }
   var tokenJanji = null;
   function ambilToken() {
@@ -213,6 +220,11 @@
     var opt = { method: method, headers: { Authorization: 'Bearer ' + tok } };
     if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
     var r = await fetch(url, opt);
+    if (r.status === 401 && !api.ulang) {
+      sesi.token = null; sesi.exp = 0; simpan('ck-tok', '');
+      api.ulang = true;
+      try { return await api(method, url, body); } finally { api.ulang = false; }
+    }
     var t = await r.text();
     if (!r.ok) {
       var pesan = t; try { pesan = JSON.parse(t).error.message; } catch (e) {}
@@ -275,7 +287,7 @@
       if (ss.baru) pesanMuat('Membuat spreadsheet baru…', 'Ini hanya terjadi sekali.');
       GAS = await mesinSiap;
       window.GAS = GAS;
-      await GAS.mulai({ ssId: ss.id, email: sesi.email, token: ambilToken, props: { OPENROUTER_API_KEY: MMLisensi.kunciAI() } });
+      await GAS.mulai({ ssId: ss.id, email: sesi.email, token: ambilToken, tokenDitolak: function () { sesi.token = null; sesi.exp = 0; simpan('ck-tok', ''); }, props: { OPENROUTER_API_KEY: MMLisensi.kunciAI() } });
       pesanMuat('Hampir selesai…', 'Menyiapkan sheet dan folder foto nota.');
       await GAS.run('setupAwal', []);
       if (ss.baru) await GAS.run('setupInvestasi', []);
@@ -292,7 +304,7 @@
   async function keluarAkun() {
     try { if (SL) await SL.logout({ provider: 'google' }); } catch (e) {}
     sesi = { token: null, exp: 0, email: '' };
-    simpan('ck-email', ''); simpan('ck-sheet', '');
+    simpan('ck-email', ''); simpan('ck-sheet', ''); simpan('ck-tok', '');
     TAB.forEach(function (h) { $('f-' + h).removeAttribute('src'); });
     dimuat = {};
     tutupSetelan();
@@ -356,6 +368,8 @@
   /* ===== Pengaturan ===== */
   function bukaSetelan() {
     $('sEmail').textContent = sesi.email || '-';
+    var vr = window.ckUpdate ? ckUpdate.versi() : null;
+    $('sVer').textContent = vr && vr.build ? 'v' + vr.ver + ' (build ' + vr.build + ')' : '-';
     var info = GAS ? GAS.infoSheet() : null;
     $('sBukaSheet').href = info ? info.url : '#';
     var lis = MMLisensi.info() || {};
@@ -379,5 +393,6 @@
 
   mulai();
 </script>
+<script src="pembaruan.js"></script>
 </body>
 </html>

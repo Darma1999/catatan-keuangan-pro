@@ -27,6 +27,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(UpdatePlugin.class); // pemasang APK pembaruan (www/pembaruan.js)
         super.onCreate(savedInstanceState);
         WebView wv = bridge.getWebView();
         // Jembatan HTTP sinkron untuk kode Apps Script yang dijalankan di HP (tanpa batasan CORS).

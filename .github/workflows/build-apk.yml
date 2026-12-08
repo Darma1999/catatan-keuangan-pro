@@ -23,8 +23,17 @@ jobs:
       - run: npm install
       - name: Buat proyek Android
         run: npx cap add android
-      - name: Pasang MainActivity
-        run: cp native/MainActivity.java android/app/src/main/java/id/minesoftware/catatankeuangan/MainActivity.java
+      - name: Pasang MainActivity, pemasang pembaruan, dan nomor versi
+        run: |
+          D=android/app/src/main/java/id/minesoftware/catatankeuangan
+          cp native/MainActivity.java native/UpdatePlugin.java $D/
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+          F=android/app/src/main/res/xml/file_paths.xml
+          sed -i 's#</paths>#    <files-path name="ck_update" path="upd/" />\n</paths>#' $F && cat $F
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>#' $M
+          grep -n "REQUEST_INSTALL_PACKAGES\|fileprovider" $M
       - name: Pasang logo aplikasi
         run: npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#3730a3' --splashBackgroundColor '#0a0f1c' --splashBackgroundColorDark '#0a0f1c'
       - run: npx cap sync android
@@ -42,15 +51,27 @@ jobs:
           $BT/apksigner sign --ks rilis.jks --ks-key-alias catatankeuangan --ks-pass env:KS_PASS --key-pass env:KS_PASS --out CatatanKeuangan.apk aligned.apk
           $BT/apksigner verify --print-certs CatatanKeuangan.apk | grep -i sha-1
           rm -f rilis.jks
+      - name: Data pembaruan in-app
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          jq -n --argjson b ${{ github.run_number }} --arg v "1.${{ github.run_number }}" --arg n "$(echo "$MSG" | head -1)" \
+            --argjson s $(stat -c %s CatatanKeuangan.apk) --arg d "$(date -u +%Y-%m-%d)" \
+            '{build:$b, ver:$v, notes:$n, date:$d, apk:{url:"https://darma1999.github.io/website_ds/unduh/CatatanKeuangan.apk", size:$s}}' > catatan-keuangan-update.json
+          cat catatan-keuangan-update.json
       - uses: actions/upload-artifact@v4
         with:
           name: CatatanKeuangan-apk
-          path: CatatanKeuangan.apk
+          path: |
+            CatatanKeuangan.apk
+            catatan-keuangan-update.json
       - name: Terbitkan di Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
           name: Catatan Keuangan v${{ github.run_number }}
           body: ${{ github.event.head_commit.message }}
-          files: CatatanKeuangan.apk
+          files: |
+            CatatanKeuangan.apk
+            catatan-keuangan-update.json
           make_latest: true
