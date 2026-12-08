@@ -1,6 +1,7 @@
 /* Catatan Keuangan — pembaruan di dalam aplikasi.
  *
- * Sumber: https://darma1999.github.io/website_ds/unduh/catatan-keuangan-update.json
+ * Sumber: Release terbaru di repo publik Darma1999/catatan-keuangan-update (diterbitkan otomatis oleh
+ *   .github/workflows/build-apk.yml untuk commit "updatevX.Y"), berkas catatan-keuangan-update.json
  *   { build, ver, apk: { url, size }, notes, date }
  * Bila build di server > versionCode aplikasi, muncul tawaran "Perbarui sekarang".
  * APK diunduh di dalam aplikasi lalu installer Android dibuka (plugin native CKUpdate).
@@ -10,7 +11,7 @@
  */
 (function () {
   'use strict';
-  var MANIFEST = 'https://darma1999.github.io/website_ds/unduh/catatan-keuangan-update.json';
+  var MANIFEST = 'https://github.com/Darma1999/catatan-keuangan-update/releases/latest/download/catatan-keuangan-update.json';
   var KUNCI = 'ck-upd', CEK_MS = 6 * 3600 * 1000;
   var CAP = window.Capacitor;
   var NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -80,7 +81,7 @@
       var U = P('CKUpdate');
       if (!U) throw new Error('versi ini belum bisa memasang otomatis. Unduh APK terbaru dari website sekali saja.');
       kabar('Mengunduh pembaruan…');
-      var uri = await unduh(m.apk.url + '?b=' + m.build, 'upd/CatatanKeuangan-b' + m.build + '.apk', m.apk.size);
+      var uri = await unduh(m.apk.url, 'upd/CatatanKeuangan-b' + m.build + '.apk', m.apk.size);
       var r = await U.install({ path: uri });
       if (r && r.perm === false) kabar('Izinkan "Instal aplikasi tidak dikenal" untuk Catatan Keuangan, kembali ke aplikasi, lalu ketuk Perbarui lagi.');
       else kabar('Ikuti layar pemasangan Android. Akun & data tetap aman.');

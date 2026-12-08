@@ -2,12 +2,16 @@ name: Build APK
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md']
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      UPD_REPO: Darma1999/catatan-keuangan-update
+      UPD_TOKEN: ${{ secrets.CK_UPDATE_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,6 +22,14 @@ jobs:
         env:
           KS: ${{ secrets.CK_KEYSTORE_B64 }}
         run: '[ -n "$KS" ] || { echo "::error::Secret CK_KEYSTORE_B64 belum diisi"; exit 1; }'
+      - name: Tentukan versi dari nama commit (updatevX.Y -> X.Y)
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          V="$(echo "$MSG" | head -1 | grep -oiE 'updatev[0-9]+(\.[0-9]+)*' | head -1 | sed -E 's/^[uU][pP][dD][aA][tT][eE][vV]//')"
+          if [ -n "$V" ]; then echo "TERBIT=1" >> $GITHUB_ENV; else V="1.${{ github.run_number }}"; echo "TERBIT=0" >> $GITHUB_ENV; fi
+          echo "VER=$V" >> $GITHUB_ENV
+          echo "Versi: $V (build ${{ github.run_number }})"
       - name: Siapkan halaman dari kode sumber
         run: python3 tools/bangun.py
       - run: npm install
@@ -27,7 +39,7 @@ jobs:
         run: |
           D=android/app/src/main/java/id/minesoftware/catatankeuangan
           cp native/MainActivity.java native/UpdatePlugin.java $D/
-          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"$VER\"/" android/app/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle
           F=android/app/src/main/res/xml/file_paths.xml
           sed -i 's#</paths>#    <files-path name="ck_update" path="upd/" />\n</paths>#' $F && cat $F
@@ -55,9 +67,11 @@ jobs:
         env:
           MSG: ${{ github.event.head_commit.message }}
         run: |
-          jq -n --argjson b ${{ github.run_number }} --arg v "1.${{ github.run_number }}" --arg n "$(echo "$MSG" | head -1)" \
+          N="$(echo "$MSG" | head -1 | sed -E 's/^[uU][pP][dD][aA][tT][eE][vV][0-9.]+:?[[:space:]]*//')"
+          jq -n --argjson b ${{ github.run_number }} --arg v "$VER" --arg n "$N" \
             --argjson s $(stat -c %s CatatanKeuangan.apk) --arg d "$(date -u +%Y-%m-%d)" \
-            '{build:$b, ver:$v, notes:$n, date:$d, apk:{url:"https://darma1999.github.io/website_ds/unduh/CatatanKeuangan.apk", size:$s}}' > catatan-keuangan-update.json
+            --arg u "https://github.com/$UPD_REPO/releases/download/v${{ github.run_number }}/CatatanKeuangan.apk" \
+            '{build:$b, ver:$v, notes:$n, date:$d, apk:{url:$u, size:$s}}' > catatan-keuangan-update.json
           cat catatan-keuangan-update.json
       - uses: actions/upload-artifact@v4
         with:
@@ -75,3 +89,19 @@ jobs:
             CatatanKeuangan.apk
             catatan-keuangan-update.json
           make_latest: true
+      - name: Terbitkan pembaruan untuk pengguna (repo publik)
+        if: env.TERBIT == '1' && env.UPD_TOKEN != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ env.UPD_REPO }}
+          token: ${{ env.UPD_TOKEN }}
+          tag_name: v${{ github.run_number }}
+          name: Catatan Keuangan v${{ env.VER }}
+          body: ${{ github.event.head_commit.message }}
+          files: |
+            CatatanKeuangan.apk
+            catatan-keuangan-update.json
+          make_latest: true
+      - name: Catatan
+        if: env.TERBIT != '1' || env.UPD_TOKEN == ''
+        run: echo "Tidak diterbitkan ke pengguna (commit bukan updatevX.Y atau secret CK_UPDATE_TOKEN belum ada). APK tetap ada di Releases repo ini."
