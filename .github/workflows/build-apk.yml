@@ -89,6 +89,15 @@ jobs:
             CatatanKeuangan.apk
             catatan-keuangan-update.json
           make_latest: true
+      - name: Siapkan repo pembaruan (isi README bila masih kosong)
+        if: env.TERBIT == '1' && env.UPD_TOKEN != ''
+        run: |
+          H="Authorization: Bearer $UPD_TOKEN"
+          if ! curl -sf -H "$H" "https://api.github.com/repos/$UPD_REPO/commits?per_page=1" > /dev/null; then
+            ISI=$(printf '# Catatan Keuangan - pembaruan\n\nBerisi APK dan data pembaruan in-app Catatan Keuangan (Mine Software).\n' | base64 -w0)
+            curl -sf -X PUT -H "$H" "https://api.github.com/repos/$UPD_REPO/contents/README.md" \
+              -d "{\"message\":\"README\",\"content\":\"$ISI\"}" > /dev/null && echo "README dibuat"
+          fi
       - name: Terbitkan pembaruan untuk pengguna (repo publik)
         if: env.TERBIT == '1' && env.UPD_TOKEN != ''
         uses: softprops/action-gh-release@v2
