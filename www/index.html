@@ -233,7 +233,7 @@
     if (hasil.files && hasil.files.length) { simpan('ck-sheet', hasil.files[0].id); return { id: hasil.files[0].id, baru: false }; }
     var tz = 'Asia/Jakarta'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (e) {}
     var ss = await api('POST', 'https://sheets.googleapis.com/v4/spreadsheets', {
-      properties: { title: NAMA_FILE, locale: 'id_ID', timeZone: tz },
+      properties: { title: NAMA_FILE, timeZone: tz },
       sheets: [{ properties: { title: 'Transaksi' } }]
     });
     await api('PATCH', 'https://www.googleapis.com/drive/v3/files/' + ss.spreadsheetId, { appProperties: { ckApp: '1' }, description: 'Dibuat oleh aplikasi Catatan Keuangan (Mine Software).' });
