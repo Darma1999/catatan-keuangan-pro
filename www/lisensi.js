@@ -10,7 +10,7 @@
   const API = 'https://script.google.com/macros/s/AKfycbxvWq2TDIHSs9rasyh9V6lA6HcfmHAL3LY2TkC0D-w7fjzu11G8ZjDouKiorK4a4wzp/exec';
   const PRODUK = 'Catatan Keuangan';
   const WEBSITE = 'https://darma1999.github.io/website_ds/#catatan-keuangan';
-  const WA = 'https://wa.me/6281249272083?text=' + encodeURIComponent('Halo Mine Software, saya butuh bantuan lisensi Catatan Keuangan.');
+  const WA = 'https://wa.me/6285706760859?text=' + encodeURIComponent('Halo Mine Software, saya butuh bantuan lisensi Catatan Keuangan.');
   const SIMPAN = 'ck_lisensi';
   const ID_CADANGAN = 'ck_device_id';
   const CEK_ULANG_MS = 0;
