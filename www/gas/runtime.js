@@ -814,6 +814,7 @@
       if (typeof fn !== 'function' || nama.charAt(nama.length - 1) === '_') throw new Error('Fungsi ' + nama + ' tidak ditemukan.');
       await new Promise(function (r) { setTimeout(r, 30); });   // beri waktu tampilan memuat
       var hasil, galat = null;
+      if (typeof global.awalJalan_ === 'function') global.awalJalan_();   // kosongkan cache antar-panggilan
       try { hasil = fn.apply(null, salinJson(args || [])); }
       catch (e) { galat = e; }
       try { await kirimPerubahan(); }

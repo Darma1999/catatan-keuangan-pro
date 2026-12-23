@@ -51,6 +51,9 @@ code = ganti(code,
              "throw new Error('API Key AI belum di-setup. Buka menu Keuangan > Setup API Key AI (Mistral - Gratis).');",
              "throw new Error('Fitur baca nota dengan AI belum aktif untuk akun ini. Hubungi penjual lewat WhatsApp untuk mengaktifkan, atau isi transaksi secara manual.');",
              nama='Code.gs')
+# Model AI gratis OpenRouter tidak dipakai di versi jual (nota pembeli bisa dipakai untuk melatih model).
+code = ganti(code, "  if (kunciOpenRouter) {\n    percobaan.push({ nama: 'OpenRouter gratis'",
+             "  if (false) {\n    percobaan.push({ nama: 'OpenRouter gratis'", nama='Code.gs')
 code = ganti(code, "'Foto Bukti Keuangan - ' + ss.getName()", "'Foto Nota - Catatan Keuangan'", nama='Code.gs')
 
 investasi = umum(baca('investasi.gs'))
@@ -58,7 +61,10 @@ budget = umum(baca('BudgetRinci.gs'))
 
 kode = ('/* Dibuat otomatis oleh tools/bangun.py dari sumber/*.gs. Jangan diedit langsung. */\n'
         + code + '\n\n// ===== investasi.gs =====\n' + investasi
-        + '\n\n// ===== BudgetRinci.gs =====\n' + budget + '\n')
+        + '\n\n// ===== BudgetRinci.gs =====\n' + budget + '\n'
+        # Di Apps Script variabel cache kosong lagi setiap kali jalan; di aplikasi mesin hidup terus,
+        # jadi dikosongkan sebelum tiap fungsi (dipanggil runtime.js).
+        + '\nfunction awalJalan_() { CACHE_UNTUK_ = null; CACHE_PERIODE_ = null; }\n')
 tulis(os.path.join(WWW, 'gas', 'kode.js'), kode)
 
 # ---------------- halaman ----------------

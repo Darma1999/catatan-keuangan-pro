@@ -4,12 +4,19 @@
  * Form web publik + foto bukti (AI per-item + kategori) + dashboard
  * + budget per periode (cut-off tgl 25) + edit & hapus dari dashboard
  *
- * PATCH TERBARU (v7):
+ * PATCH TERBARU (v8):
+ * - Sub-kategori bisa ditambah langsung dari form transaksi, edit transaksi, dan tab Budget.
+ * - "Untuk siapa" bebas diatur (tambah/ubah/hapus) dan bisa dipilih per item transaksi
+ *   (kolom H "Untuk" di sheet Item Transaksi).
+ * - Tanggal periode budget bisa diatur per bulan mengikuti tanggal gajian (sheet "Periode Budget").
+ * - Dashboard dibagi tab: Ringkasan, Budget, Analisa, Transaksi + kartu Sorotan.
+ *
+ * PATCH (v7):
  * - Baca nota memakai beberapa penyedia AI dengan cadangan otomatis:
  *   Mistral (gratis, tanpa kartu kredit) → Gemini flash → flash-lite → 2.5-flash.
  * - Menu baru: "Setup API Key AI (Mistral - Gratis)" dan "Tes Koneksi AI".
- * - Opsi berbayar murah: OpenRouter (Gemini 3.1 Flash Lite, ±Rp25 per nota). Kalau key
- *   OpenRouter diisi, ia dipakai PERTAMA; Mistral & Gemini gratis jadi cadangan.
+ * - Opsi OpenRouter: kalau ada saldo → Gemini 3.1 Flash Lite (±Rp25 per nota) dipakai PERTAMA.
+ *   Tanpa top-up tetap bisa: router gratis "openrouter/free" dipakai sesudah Mistral.
  *
  * PATCH (v6):
  * - Budget rinci per sub-kategori + pembagian dompet Orang 1/Orang 2 + "untuk siapa" (file BudgetRinci.gs).
@@ -63,7 +70,8 @@ const DASHBOARD_KEY_PROP = 'DASHBOARD_ACCESS_KEY';
 
 const GEMINI_MODEL = 'gemini-flash-latest';
 
-// Cut-off periode budget. 25 = periode 25 bulan lalu s/d 24 bulan ini. Isi 1 untuk bulan kalender biasa.
+// Tanggal mulai periode budget yang BIASA. 25 = periode 25 bulan lalu s/d 24 bulan ini. Isi 1 untuk bulan kalender biasa.
+// Kalau suatu bulan gajian maju/mundur, tidak perlu ubah ini: atur dari dashboard (tab Budget > Ubah tanggal).
 const BUDGET_CUTOFF_TANGGAL = 25;
 
 const BUDGET_SARAN_AWAL = {
@@ -181,9 +189,9 @@ function setupAwal() {
   let shi = ss.getSheetByName(SHEET_ITEM_TRANSAKSI);
   if (!shi) {
     shi = ss.insertSheet(SHEET_ITEM_TRANSAKSI);
-    shi.appendRow(['ID Transaksi', 'Tanggal', 'Jenis', 'Nama Item', 'Harga', 'Kategori']);
-    shi.getRange(1, 1, 1, 6).setFontWeight('bold').setBackground('#4a86e8').setFontColor('#ffffff');
-    shi.autoResizeColumns(1, 6);
+    shi.appendRow(['ID Transaksi', 'Tanggal', 'Jenis', 'Nama Item', 'Harga', 'Kategori', 'Sub Kategori', 'Untuk']);
+    shi.getRange(1, 1, 1, 8).setFontWeight('bold').setBackground('#4a86e8').setFontColor('#ffffff');
+    shi.autoResizeColumns(1, 8);
   }
 
   const props = PropertiesService.getScriptProperties();
@@ -560,7 +568,8 @@ function buatDaftarPeriode(semuaRows) {
   let key = awal, jaga = 0;
   while (key <= akhir && jaga++ < 600) {
     const r = rentangPeriodeBudget(key);
-    hasil.push({ key: key, nama: namaPeriode(key), rentang: rentangTeksId(r.start, r.end), sekarang: key === sekarang });
+    hasil.push({ key: key, nama: namaPeriode(key), rentang: rentangTeksId(r.start, r.end), sekarang: key === sekarang,
+      mulai: isoTanggal(r.start), akhir: isoTanggal(r.end), custom: !!(bacaPeriodeCustom()[key] || bacaPeriodeCustom()[periodeBerikutnya(key)]) });
     key = periodeBerikutnya(key);
   }
   return hasil.reverse();
@@ -601,10 +610,12 @@ function getDashboardData(opsi, bulanBudget) {
   const perKategoriKeluarMap = {}, perKategoriMasukMap = {};
   const itemsKeluarRentang = [];
   let terbesar = null;
+  const tanpaSub = { item: 0, jumlah: 0 };
   allItems.forEach(function (it) {
     if (!dalamRentang(it.tanggal, rentang.start, rentang.end)) return;
     if (it.jenis === 'Keluar') {
       itemsKeluarRentang.push(it);
+      if (!it.sub) { tanpaSub.item++; tanpaSub.jumlah += it.harga; }
       perKategoriKeluarMap[it.kategori] = (perKategoriKeluarMap[it.kategori] || 0) + it.harga;
       if (!terbesar || it.harga > terbesar.harga) terbesar = it;
     } else if (it.jenis === 'Masuk') {
@@ -681,6 +692,7 @@ function getDashboardData(opsi, bulanBudget) {
     perSub: realisasi.perSub,
     perUntuk: realisasi.perUntuk,
     perDompet: realisasi.perDompet,
+    tanpaSub: tanpaSub,
     terbesar: terbesar ? { nama: terbesar.nama, harga: terbesar.harga, kategori: terbesar.kategori, tanggal: tglId(terbesar.tanggal) } : null,
     granularitas: granularitas,
     arusKas: buckets,
@@ -698,7 +710,7 @@ function getDashboardData(opsi, bulanBudget) {
     budgetKelompok: analisa.kelompok,
     budgetKonsentrasi: analisa.konsentrasi,
     budgetDirinci: analisa.adaRincian,
-    pengaturanBudget: { dompet: DOMPET_LIST, bagi: DOMPET_BAGI, untuk: UNTUK_LIST, belum: BELUM_DIATUR },
+    pengaturanBudget: getPengaturanBudget(),
     diperbarui: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm')
   };
 }
@@ -734,6 +746,8 @@ const MISTRAL_MODEL = 'mistral-small-latest';
 const OPENROUTER_KEY_PROP = 'OPENROUTER_API_KEY';
 // Model dicoba berurutan oleh OpenRouter sendiri (fallback di sisi server mereka).
 const OPENROUTER_MODELS = ['google/gemini-3.1-flash-lite', 'google/gemini-2.5-flash'];
+// Router gratis OpenRouter (tanpa top-up, ±50 permintaan/hari, model dipilih otomatis yang bisa baca gambar).
+const OPENROUTER_MODEL_GRATIS = 'openrouter/free';
 const GEMINI_MODEL_CADANGAN = ['gemini-flash-lite-latest', 'gemini-2.5-flash'];
 const AI_BATAS_WAKTU_MS = 240000; // berhenti mencoba setelah ±4 menit (batas Apps Script 6 menit)
 
@@ -788,10 +802,13 @@ function analisisFotoAI(base64Data, mimeType) {
 
   const percobaan = [];
   if (kunciOpenRouter) {
-    percobaan.push({ nama: 'OpenRouter', jalan: function () { return panggilOpenRouter(kunciOpenRouter, prompt + FORMAT_JSON_AI, mime, cleanBase64); } });
+    percobaan.push({ nama: 'OpenRouter', jalan: function () { return panggilOpenRouter(kunciOpenRouter, prompt + FORMAT_JSON_AI, mime, cleanBase64, false); } });
   }
   if (kunciMistral) {
     percobaan.push({ nama: 'Mistral', jalan: function () { return panggilMistral(kunciMistral, prompt + FORMAT_JSON_AI, mime, cleanBase64); } });
+  }
+  if (false) {
+    percobaan.push({ nama: 'OpenRouter gratis', jalan: function () { return panggilOpenRouter(kunciOpenRouter, prompt + FORMAT_JSON_AI, mime, cleanBase64, true); } });
   }
   if (kunciGemini) {
     [GEMINI_MODEL].concat(GEMINI_MODEL_CADANGAN)
@@ -908,9 +925,8 @@ function teksDariChoices(j) {
   return String(isi || '');
 }
 
-function panggilOpenRouter(apiKey, prompt, mime, base64) {
+function panggilOpenRouter(apiKey, prompt, mime, base64, gratis) {
   const payload = {
-    models: OPENROUTER_MODELS,
     messages: [{
       role: 'user',
       content: [
@@ -918,10 +934,15 @@ function panggilOpenRouter(apiKey, prompt, mime, base64) {
         { type: 'image_url', image_url: { url: 'data:' + mime + ';base64,' + base64 } }
       ]
     }],
-    response_format: { type: 'json_object' },
     temperature: 0.1,
     max_tokens: 8192
   };
+  if (gratis) {
+    payload.model = OPENROUTER_MODEL_GRATIS; // tanpa response_format agar lebih banyak model gratis bisa dipilih
+  } else {
+    payload.models = OPENROUTER_MODELS;
+    payload.response_format = { type: 'json_object' };
+  }
   const res = ambilDenganCobaUlang('https://openrouter.ai/api/v1/chat/completions', {
     method: 'post',
     contentType: 'application/json',
@@ -931,7 +952,10 @@ function panggilOpenRouter(apiKey, prompt, mime, base64) {
   });
   const status = res.getResponseCode(), teks = res.getContentText();
   if (status !== 200) throw new Error(pesanErrorSingkat(status, teks));
-  return teksDariChoices(JSON.parse(teks));
+  const j = JSON.parse(teks);
+  const hasil = teksDariChoices(j);
+  if (gratis && j.model) console.log('OpenRouter gratis memakai model: ' + j.model);
+  return hasil;
 }
 
 function panggilGemini(apiKey, model, prompt, mime, base64) {
@@ -1009,10 +1033,11 @@ function setupApiKeyOpenRouter() {
   const ui = SpreadsheetApp.getUi();
   const info = ui.alert(
     'Setup API Key OpenRouter (berbayar, opsional)',
-    'Dipakai PERTAMA kalau diisi (paling stabil). Biaya ±Rp25 per nota, isi saldo minimal $5.\n\n' +
+    'Tanpa top-up: dipakai model GRATIS (±50 nota/hari) sebagai cadangan sesudah Mistral.\n' +
+    'Kalau ada saldo: Gemini 3.1 Flash Lite dipakai PERTAMA (±Rp25 per nota).\n\n' +
     '1. Buka https://openrouter.ai lalu daftar/login (bisa pakai akun Google).\n' +
-    '2. Menu Credits > Add Credits, bayar pakai kartu debit Visa/Mastercard (boleh kartu virtual bank digital).\n' +
-    '3. Menu Keys > Create Key. Sebaiknya isi batas kredit (misal $5), lalu salin key-nya.\n\n' +
+    '2. (Opsional) Menu Credits > Add Credits untuk isi saldo.\n' +
+    '3. Menu Keys > Create Key, lalu salin key-nya.\n\n' +
     'Klik OK jika sudah siap menempelkan API Key.',
     ui.ButtonSet.OK_CANCEL
   );
@@ -1062,6 +1087,14 @@ function cekKoneksiAI() {
         if (isFinite(sisa)) hasil[hasil.length - 1].ket += ' · sisa saldo $' + sisa.toFixed(2);
       }
     } catch (e) {}
+    uji('OpenRouter gratis (' + OPENROUTER_MODEL_GRATIS + ')', function () {
+      const res = UrlFetchApp.fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + kunciOpenRouter, 'X-Title': 'Catatan Keuangan' },
+        payload: JSON.stringify({ model: OPENROUTER_MODEL_GRATIS, messages: [{ role: 'user', content: 'Balas satu kata: OK' }], max_tokens: 16 })
+      });
+      if (res.getResponseCode() !== 200) throw new Error(pesanErrorSingkat(res.getResponseCode(), res.getContentText()));
+    });
   }
   if (kunciMistral) {
     uji('Mistral (' + MISTRAL_MODEL + ')', function () {
@@ -1212,12 +1245,13 @@ function simpanItemTransaksi(idTransaksi, tanggal, jenis, items) {
       const harga = Number(it && (it.harga != null ? it.harga : it.price)) || 0;
       const kategori = it && it.kategori ? String(it.kategori).trim() : 'Lain-lain';
       const sub = it && (it.subKategori || it.sub) ? String(it.subKategori || it.sub).trim() : '';
-      return nama ? [idTransaksi, tanggal, jenis, nama, harga, kategori, sub] : null;
+      const untuk = jenis === 'Keluar' && it && String(it.untuk || '').trim() ? pastikanUntuk(it.untuk) : '';
+      return nama ? [idTransaksi, tanggal, jenis, nama, harga, kategori, sub, untuk] : null;
     })
     .filter(function (r) { return r !== null; });
 
   if (baris.length) {
-    sh.getRange(sh.getLastRow() + 1, 1, baris.length, 7).setValues(baris);
+    sh.getRange(sh.getLastRow() + 1, 1, baris.length, 8).setValues(baris);
   }
 }
 
@@ -1226,12 +1260,16 @@ function ambilItemTransaksiSheet() {
   let sh = ss.getSheetByName(SHEET_ITEM_TRANSAKSI);
   if (!sh) {
     sh = ss.insertSheet(SHEET_ITEM_TRANSAKSI);
-    sh.appendRow(['ID Transaksi', 'Tanggal', 'Jenis', 'Nama Item', 'Harga', 'Kategori', 'Sub Kategori']);
-    sh.getRange(1, 1, 1, 7).setFontWeight('bold').setBackground('#4a86e8').setFontColor('#ffffff');
+    sh.appendRow(['ID Transaksi', 'Tanggal', 'Jenis', 'Nama Item', 'Harga', 'Kategori', 'Sub Kategori', 'Untuk']);
+    sh.getRange(1, 1, 1, 8).setFontWeight('bold').setBackground('#4a86e8').setFontColor('#ffffff');
   }
   // Sheet lama: tambahkan header kolom G "Sub Kategori".
   if (String(sh.getRange(1, 7).getValue() || '').trim() !== 'Sub Kategori') {
     sh.getRange(1, 7).setValue('Sub Kategori').setFontWeight('bold').setBackground('#4a86e8').setFontColor('#ffffff');
+  }
+  // Kolom H "Untuk" (untuk siapa, diisi hanya bila dipilih sendiri di transaksi).
+  if (String(sh.getRange(1, 8).getValue() || '').trim() !== 'Untuk') {
+    sh.getRange(1, 8).setValue('Untuk').setFontWeight('bold').setBackground('#4a86e8').setFontColor('#ffffff');
   }
   return sh;
 }
@@ -1254,7 +1292,8 @@ function ambilItemTransaksi() {
       nama: r[3],
       harga: Number(r[4]) || 0,
       kategori: r[5] || 'Lain-lain',
-      sub: String(r[6] || '').trim()
+      sub: String(r[6] || '').trim(),
+      untuk: String(r[7] || '').trim()
     };
   });
 }
@@ -1267,7 +1306,7 @@ function getRincianItem(idTransaksi) {
   const hasil = [];
   for (let i = 1; i < data.length; i++) {
     if (String(data[i][0]) === String(idTransaksi)) {
-      hasil.push({ nama: data[i][3], harga: Number(data[i][4]) || 0, kategori: data[i][5] || 'Lain-lain', subKategori: String(data[i][6] || '').trim() });
+      hasil.push({ nama: data[i][3], harga: Number(data[i][4]) || 0, kategori: data[i][5] || 'Lain-lain', subKategori: String(data[i][6] || '').trim(), untuk: String(data[i][7] || '').trim() });
     }
   }
   return hasil;
@@ -1333,7 +1372,7 @@ function urutkanTransaksiTerbaru(rows) {
 
 /**
  * opsi: sama dengan getDashboardData (string lama 'bulanan' dsb tetap didukung).
- * jenis: '' / 'Semua' | 'Masuk' | 'Keluar'
+ * jenis: '' / 'Semua' | 'Masuk' | 'Keluar' | 'TanpaSub' (pengeluaran yang item-nya belum punya sub-kategori)
  */
 function getDaftarTransaksi(opsi, cariTeks, jenis) {
   const semua = ambilSemuaTransaksi();
@@ -1348,13 +1387,16 @@ function getDaftarTransaksi(opsi, cariTeks, jenis) {
   }
 
   // Nama item & sub-kategori per transaksi (untuk ditampilkan menggantikan deskripsi).
-  const namaItem = {}, subItem = {};
+  const namaItem = {}, subItem = {}, kurangSub = {};
   ambilItemTransaksi().forEach(function (it) {
     const k = String(it.idTransaksi);
     if (!namaItem[k]) { namaItem[k] = []; subItem[k] = []; }
     if (it.nama) namaItem[k].push(String(it.nama));
     if (it.sub && subItem[k].indexOf(it.sub) === -1) subItem[k].push(it.sub);
+    if (!it.sub && it.jenis === 'Keluar') kurangSub[k] = true;
   });
+
+  if (jenis === 'TanpaSub') rows = rows.filter(function (r) { return kurangSub[String(r.id)]; });
 
   const q = (cariTeks || '').trim().toLowerCase();
   if (q) {
@@ -1443,7 +1485,7 @@ function bersihkanItemsManual(items) {
       const harga = Number(String(hargaMentah == null ? 0 : hargaMentah).replace(/[^0-9]/g, '')) || 0;
       const kategori = String((it && it.kategori) || 'Lain-lain').trim();
       const subKategori = String((it && (it.subKategori || it.sub)) || '').trim().replace(/,/g, ' ');
-      return { nama: nama, harga: harga, kategori: kategori, subKategori: subKategori };
+      return { nama: nama, harga: harga, kategori: kategori, subKategori: subKategori, untuk: String((it && it.untuk) || '').trim() };
     })
     .filter(function (it) { return it.nama.length > 0; });
 }
@@ -1605,7 +1647,7 @@ function generateDashboard() {
 
   let startRow2 = 9;
   const colBulan = 4;
-  shDash.getRange(startRow2, colBulan).setValue('REKAP PER PERIODE (cut-off tgl ' + BUDGET_CUTOFF_TANGGAL + ')').setFontWeight('bold').setBackground('#4a86e8').setFontColor('white');
+  shDash.getRange(startRow2, colBulan).setValue('REKAP PER PERIODE BUDGET').setFontWeight('bold').setBackground('#4a86e8').setFontColor('white');
   shDash.getRange(startRow2, colBulan, 1, 3).merge();
   startRow2++;
   shDash.getRange(startRow2, colBulan).setValue('Periode').setFontWeight('bold');
@@ -1780,14 +1822,8 @@ function normalisasiBulanKey(val) {
 }
 
 function rentangPeriodeBudget(bulanKey) {
-  const parts = bulanKey.split('-').map(Number);
-  const tahun = parts[0], bulan = parts[1] - 1;
-  if (BUDGET_CUTOFF_TANGGAL <= 1) {
-    return { start: new Date(tahun, bulan, 1), end: new Date(tahun, bulan + 1, 0) };
-  }
-  const start = new Date(tahun, bulan - 1, BUDGET_CUTOFF_TANGGAL);
-  const end = new Date(tahun, bulan, BUDGET_CUTOFF_TANGGAL - 1);
-  return { start: start, end: end };
+  // Tanggal mulai bisa diatur per periode (lihat BudgetRinci.gs); akhir = sehari sebelum periode berikutnya.
+  return { start: mulaiPeriode(bulanKey), end: tambahHari(mulaiPeriode(periodeBerikutnya(bulanKey)), -1) };
 }
 
 function bulanKeyDariTanggalCutoff(tgl) {
@@ -1797,7 +1833,15 @@ function bulanKeyDariTanggalCutoff(tgl) {
     bulan += 1;
     if (bulan > 11) { bulan = 0; tahun += 1; }
   }
-  return tahun + '-' + String(bulan + 1).padStart(2, '0');
+  const key = tahun + '-' + String(bulan + 1).padStart(2, '0');
+  // Sesuaikan bila tanggal periode ini / berikutnya diatur sendiri.
+  if (Object.keys(bacaPeriodeCustom()).length) {
+    const t = tanggalSaja(tgl).getTime();
+    if (t < mulaiPeriode(key).getTime()) return periodeSebelumnya(key);
+    const lanjut = periodeBerikutnya(key);
+    if (t >= mulaiPeriode(lanjut).getTime()) return lanjut;
+  }
+  return key;
 }
 
 function periodeSebelumnya(periodeKey) {
@@ -1819,6 +1863,7 @@ function getBudgetBulan(bulanKey) {
   }
   return hasil;
 }
+
 
 // ===== investasi.gs =====
 /*************************************************************
@@ -2560,10 +2605,12 @@ function hapusAset(akunId, kode) {
  * - Budget sebuah kategori pada suatu periode = jumlah sub-kategorinya.
  *   Kalau kategori itu belum dirinci, dipakai angka lama dari sheet "Budget".
  * - Dompet  = siapa yang memegang uangnya (Orang 1 / Orang 2 / Bagi 2 = dibagi rata).
- * - Untuk   = keperluan siapa (Orang 1, Orang 2, Anak, Bersama, Orang Tua, Lainnya).
- * - Transaksi: setiap item bisa diberi sub-kategori (kolom G "Sub Kategori" di sheet Item Transaksi).
- *   Dompet & Untuk transaksi mengikuti sub-kategorinya di budget.
- * Nama dompet/untuk bisa diubah di konstanta di bawah ini.
+ * - Untuk   = keperluan siapa. Daftarnya BEBAS diatur dari dashboard (tombol "Atur nama"),
+ *   disimpan di sheet "Untuk Siapa".
+ * - Transaksi: setiap item bisa diberi sub-kategori (kolom G) dan "untuk siapa" sendiri (kolom H)
+ *   di sheet Item Transaksi. Kalau kolom H kosong, ikut sub-kategorinya di budget.
+ * - Tanggal periode budget bisa diatur per bulan (sheet "Periode Budget"), mis. gajian maju/mundur.
+ *   Yang tidak diatur tetap memakai BUDGET_CUTOFF_TANGGAL di Code.gs.
  *************************************************************/
 
 const SHEET_BUDGET_RINCI = 'Budget Rinci';
@@ -2571,8 +2618,18 @@ const HEADER_BUDGET_RINCI = ['ID', 'Periode', 'Kategori', 'Sub Kategori', 'Budge
 
 const DOMPET_LIST = ['Orang 1', 'Orang 2'];          // pemegang uang
 const DOMPET_BAGI = 'Bagi 2';                  // dibagi rata ke semua dompet di atas
-const UNTUK_LIST = ['Orang 1', 'Orang 2', 'Anak', 'Bersama', 'Orang Tua', 'Lainnya'];
 const BELUM_DIATUR = 'Belum diatur';
+
+// Isi awal daftar "untuk siapa" (setelah itu diatur dari dashboard / sheet "Untuk Siapa").
+const SHEET_UNTUK = 'Untuk Siapa';
+const UNTUK_AWAL = [['Orang 1', '👨'], ['Orang 2', '👩'], ['Anak', '🧒'], ['Bersama', '🏠'], ['Orang Tua', '👵'], ['Lainnya', '🤝']];
+const IKON_UNTUK_DEFAULT = '👤';
+
+// Tanggal mulai periode yang diatur sendiri (gajian maju/mundur).
+const SHEET_PERIODE_BUDGET = 'Periode Budget';
+const PERIODE_GESER_MAKS = 13;                 // paling jauh 13 hari dari tanggal biasa
+
+let CACHE_UNTUK_ = null, CACHE_PERIODE_ = null; // hanya berlaku selama satu kali jalan
 
 // Kelompok kebutuhan (struktur budget), sama seperti pengelompokan di Excel:
 // Kebutuhan Pokok, Cicilan, Tabungan, Uang Darurat. Kategori lain = Kebutuhan Pokok.
@@ -2604,6 +2661,241 @@ function bagiKeDompet(dompet, jumlah) {
   return [[DOMPET_LIST.indexOf(dompet) > -1 ? dompet : BELUM_DIATUR, jumlah]];
 }
 
+// ============ TANGGAL PERIODE BUDGET (BISA CUSTOM) ============
+function ambilSheetPeriode() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_PERIODE_BUDGET);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_PERIODE_BUDGET);
+    sh.getRange(1, 1, 1, 2).setValues([['Periode', 'Tanggal Mulai']])
+      .setFontWeight('bold').setBackground('#4f46e5').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+    sh.getRange('A:B').setNumberFormat('@');
+  }
+  return sh;
+}
+
+// { 'yyyy-MM': {baris, mulai: Date} } dari sheet "Periode Budget" (kosong bila belum pernah diatur).
+function bacaPeriodeCustom() {
+  if (CACHE_PERIODE_) return CACHE_PERIODE_;
+  const hasil = {};
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_PERIODE_BUDGET);
+  if (sh && sh.getLastRow() >= 2) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(function (r, i) {
+      const key = normalisasiBulanKey(r[0]);
+      if (!/^\d{4}-\d{2}$/.test(key)) return;
+      let tgl = null;
+      if (r[1] instanceof Date) tgl = tanggalSaja(r[1]);
+      else if (/^\d{4}-\d{2}-\d{2}/.test(String(r[1]).trim())) tgl = parseTanggalStr(String(r[1]).trim().substring(0, 10));
+      // Tanggal yang terlalu jauh (salah ketik di sheet) diabaikan supaya periode tidak kacau.
+      if (!tgl || isNaN(tgl.getTime()) || Math.abs(selisihHari(mulaiPeriodeBiasa(key), tgl)) > PERIODE_GESER_MAKS) return;
+      hasil[key] = { baris: i + 2, mulai: tgl };
+    });
+  }
+  CACHE_PERIODE_ = hasil;
+  return hasil;
+}
+
+function mulaiPeriodeBiasa(key) {
+  const p = key.split('-').map(Number);
+  return BUDGET_CUTOFF_TANGGAL <= 1 ? new Date(p[0], p[1] - 1, 1) : new Date(p[0], p[1] - 2, BUDGET_CUTOFF_TANGGAL);
+}
+function mulaiPeriode(key) {
+  const c = bacaPeriodeCustom()[key];
+  return c ? c.mulai : mulaiPeriodeBiasa(key);
+}
+
+function tulisMulaiPeriode(key, tgl) {
+  const geser = selisihHari(mulaiPeriodeBiasa(key), tgl);
+  if (Math.abs(geser) > PERIODE_GESER_MAKS) {
+    throw new Error('Tanggal mulai ' + namaPeriode(key) + ' (' + tglId(tgl) + ') terlalu jauh. Paling jauh ' + PERIODE_GESER_MAKS +
+      ' hari dari ' + tglId(mulaiPeriodeBiasa(key)) + '.');
+  }
+  const sh = ambilSheetPeriode();
+  const ada = bacaPeriodeCustom()[key];
+  if (geser === 0) {
+    if (ada) sh.deleteRow(ada.baris);
+  } else {
+    const baris = ada ? ada.baris : Math.max(sh.getLastRow(), 1) + 1;
+    sh.getRange(baris, 1, 1, 2).setNumberFormat('@').setValues([[key, isoTanggal(tgl)]]);
+  }
+  CACHE_PERIODE_ = null;
+}
+
+/**
+ * Mengatur tanggal satu periode budget. mulai/akhir: 'yyyy-MM-dd'.
+ * Periode berikutnya otomatis mulai sehari setelah "akhir", jadi tidak ada tanggal yang bolong/dobel.
+ */
+function simpanPeriodeBudget(periode, mulai, akhir) {
+  if (!/^\d{4}-\d{2}$/.test(String(periode || ''))) throw new Error('Periode tidak valid.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(mulai || '')) || !/^\d{4}-\d{2}-\d{2}$/.test(String(akhir || ''))) throw new Error('Isi tanggal mulai dan tanggal akhir.');
+  const a = parseTanggalStr(mulai), b = parseTanggalStr(akhir), lanjut = periodeBerikutnya(periode);
+  if (a.getTime() >= b.getTime()) throw new Error('Tanggal akhir harus setelah tanggal mulai.');
+  const mulaiLanjut = tambahHari(b, 1);
+  // Cek dua-duanya dulu, supaya tidak tersimpan setengah.
+  [[periode, a, 'mulai'], [lanjut, mulaiLanjut, 'akhir']].forEach(function (x) {
+    if (Math.abs(selisihHari(mulaiPeriodeBiasa(x[0]), x[1])) > PERIODE_GESER_MAKS) {
+      const biasa = x[2] === 'mulai' ? mulaiPeriodeBiasa(x[0]) : tambahHari(mulaiPeriodeBiasa(x[0]), -1);
+      throw new Error('Tanggal ' + x[2] + ' terlalu jauh. Biasanya ' + tglId(biasa) + ', paling jauh maju/mundur ' + PERIODE_GESER_MAKS + ' hari.');
+    }
+  });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    tulisMulaiPeriode(periode, a);
+    tulisMulaiPeriode(lanjut, mulaiLanjut);
+  } finally {
+    lock.releaseLock();
+  }
+  const r = rentangPeriodeBudget(periode);
+  return { success: true, message: namaPeriode(periode) + ': ' + rentangTeksId(r.start, r.end) };
+}
+
+/** Simpan tanggal periode sekaligus mengembalikan data dashboard terbaru (satu kali jalan, lebih cepat). */
+function simpanPeriodeDanMuat(periode, mulai, akhir, opsi) {
+  const r = mulai ? simpanPeriodeBudget(periode, mulai, akhir) : resetPeriodeBudget(periode);
+  return { message: r.message, data: getDashboardData(opsi, periode) };
+}
+
+/** Mengembalikan satu periode ke tanggal biasa (BUDGET_CUTOFF_TANGGAL). */
+function resetPeriodeBudget(periode) {
+  const lanjut = periodeBerikutnya(periode);
+  return simpanPeriodeBudget(periode, isoTanggal(mulaiPeriodeBiasa(periode)), isoTanggal(tambahHari(mulaiPeriodeBiasa(lanjut), -1)));
+}
+
+// ============ DAFTAR "UNTUK SIAPA" (BISA CUSTOM) ============
+function ambilSheetUntuk() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_UNTUK);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_UNTUK);
+    sh.getRange(1, 1, 1, 2).setValues([['Nama', 'Ikon']])
+      .setFontWeight('bold').setBackground('#4f46e5').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+    sh.getRange(2, 1, UNTUK_AWAL.length, 2).setValues(UNTUK_AWAL);
+  }
+  return sh;
+}
+
+// [{nama, ikon, baris}]
+function getDaftarUntuk() {
+  if (CACHE_UNTUK_) return CACHE_UNTUK_;
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_UNTUK);
+  const sudah = {};
+  let hasil = [];
+  if (sh && sh.getLastRow() >= 2) {
+    hasil = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().map(function (r, i) {
+      return { nama: String(r[0] || '').trim(), ikon: String(r[1] || '').trim() || IKON_UNTUK_DEFAULT, baris: i + 2 };
+    }).filter(function (x) {
+      const k = kunciTeks(x.nama);
+      if (!k || sudah[k]) return false;
+      sudah[k] = true;
+      return true;
+    });
+  }
+  if (!hasil.length) hasil = UNTUK_AWAL.map(function (x, i) { return { nama: x[0], ikon: x[1], baris: i + 2 }; });
+  CACHE_UNTUK_ = hasil;
+  return hasil;
+}
+function namaUntukList() { return getDaftarUntuk().map(function (x) { return x.nama; }); }
+function rapikanNamaUntuk(s) { return String(s || '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 40); }
+
+// Nama "untuk siapa" yang dipakai; kalau belum ada di daftar, otomatis ditambahkan.
+function pastikanUntuk(nama, ikon) {
+  nama = rapikanNamaUntuk(nama);
+  if (!nama) throw new Error('Isi untuk siapa.');
+  if (kunciTeks(nama) === kunciTeks(BELUM_DIATUR)) throw new Error('Nama "' + BELUM_DIATUR + '" tidak bisa dipakai.');
+  const ada = getDaftarUntuk().filter(function (x) { return kunciTeks(x.nama) === kunciTeks(nama); })[0];
+  if (ada) return ada.nama;
+  const sh = ambilSheetUntuk();
+  sh.getRange(Math.max(sh.getLastRow(), 1) + 1, 1, 1, 2).setValues([[nama, String(ikon || '').trim() || IKON_UNTUK_DEFAULT]]);
+  CACHE_UNTUK_ = null;
+  return nama;
+}
+
+// Kolom "Untuk" di Budget Rinci (G) dan Item Transaksi (H).
+function kolomUntuk() {
+  return [[ambilSheetBudgetRinci(), 7], [ambilItemTransaksiSheet(), 8]].filter(function (x) { return x[0].getLastRow() >= 2; })
+    .map(function (x) { return x[0].getRange(2, x[1], x[0].getLastRow() - 1, 1); });
+}
+function gantiUntukDiData(lama, baru) {
+  let n = 0;
+  kolomUntuk().forEach(function (rng) {
+    let ubah = false;
+    const v = rng.getValues().map(function (r) {
+      if (kunciTeks(r[0]) !== kunciTeks(lama)) return r;
+      ubah = true; n++;
+      return [baru];
+    });
+    if (ubah) rng.setValues(v);
+  });
+  return n;
+}
+
+/** Daftar untuk halaman "Atur nama": [{nama, ikon, dipakai}] */
+function getKelolaUntuk() {
+  const pakai = {};
+  kolomUntuk().forEach(function (rng) {
+    rng.getValues().forEach(function (r) { const k = kunciTeks(r[0]); if (k) pakai[k] = (pakai[k] || 0) + 1; });
+  });
+  return getDaftarUntuk().map(function (x) { return { nama: x.nama, ikon: x.ikon, dipakai: pakai[kunciTeks(x.nama)] || 0 }; });
+}
+
+/** Tambah (lama kosong) atau ubah nama/ikon. Data budget & transaksi lama ikut berganti nama. */
+function simpanUntuk(data) {
+  data = data || {};
+  const nama = rapikanNamaUntuk(data.nama), lama = String(data.lama || '').trim();
+  if (!nama) throw new Error('Nama wajib diisi.');
+  if (kunciTeks(nama) === kunciTeks(BELUM_DIATUR)) throw new Error('Nama itu tidak bisa dipakai.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = ambilSheetUntuk();
+    CACHE_UNTUK_ = null;
+    const list = getDaftarUntuk();
+    if (list.some(function (x) { return kunciTeks(x.nama) === kunciTeks(nama) && kunciTeks(x.nama) !== kunciTeks(lama); })) {
+      throw new Error('"' + nama + '" sudah ada di daftar.');
+    }
+    if (!lama) {
+      pastikanUntuk(nama, data.ikon);
+    } else {
+      const x = list.filter(function (y) { return kunciTeks(y.nama) === kunciTeks(lama); })[0];
+      if (!x) throw new Error('"' + lama + '" tidak ditemukan. Silakan muat ulang.');
+      if (x.nama !== nama) gantiUntukDiData(x.nama, nama);
+      sh.getRange(x.baris, 1, 1, 2).setValues([[nama, String(data.ikon || '').trim() || x.ikon]]);
+    }
+    CACHE_UNTUK_ = null;
+    return { success: true, nama: nama, daftar: getKelolaUntuk(), pengaturan: getPengaturanBudget() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Hapus dari daftar. Kalau masih dipakai, datanya dipindah ke nama lain (pindahKe). */
+function hapusUntuk(nama, pindahKe) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = ambilSheetUntuk();
+    CACHE_UNTUK_ = null;
+    const list = getKelolaUntuk();
+    const x = list.filter(function (y) { return kunciTeks(y.nama) === kunciTeks(nama); })[0];
+    if (!x) throw new Error('"' + nama + '" tidak ditemukan. Silakan muat ulang.');
+    if (list.length <= 1) throw new Error('Minimal harus ada satu nama.');
+    if (x.dipakai) {
+      const ke = list.filter(function (y) { return kunciTeks(y.nama) === kunciTeks(pindahKe) && y.nama !== x.nama; })[0];
+      if (!ke) throw new Error('"' + x.nama + '" masih dipakai di ' + x.dipakai + ' data. Pilih dulu mau dipindah ke siapa.');
+      gantiUntukDiData(x.nama, ke.nama);
+    }
+    const baris = getDaftarUntuk().filter(function (y) { return y.nama === x.nama; })[0].baris;
+    sh.deleteRow(baris);
+    CACHE_UNTUK_ = null;
+    return { success: true, daftar: getKelolaUntuk(), pengaturan: getPengaturanBudget() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 // ============ SHEET ============
 function ambilSheetBudgetRinci() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -2623,7 +2915,14 @@ function bacaBudgetRinci() {
   const sh = ambilSheetBudgetRinci();
   const last = sh.getLastRow();
   if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, HEADER_BUDGET_RINCI.length).getValues()
+  const nilai = sh.getRange(2, 1, last - 1, HEADER_BUDGET_RINCI.length).getValues();
+  // Baris yang diketik langsung di Google Sheet (tanpa ID) otomatis diberi ID supaya ikut terbaca.
+  nilai.forEach(function (r, i) {
+    if (String(r[0] || '').trim() || !String(r[2] || '').trim() || !String(r[3] || '').trim() || !/^\d{4}-\d{2}$/.test(normalisasiBulanKey(r[1]))) return;
+    r[0] = 'BR' + Utilities.getUuid().slice(0, 6).toUpperCase();
+    sh.getRange(i + 2, 1).setValue(r[0]);
+  });
+  return nilai
     .map(function (r, i) {
       return {
         baris: i + 2,
@@ -2632,6 +2931,7 @@ function bacaBudgetRinci() {
         kategori: String(r[2] || '').trim(),
         sub: String(r[3] || '').trim(),
         budget: angkaBudget(r[4]),
+        kosong: String(r[4] == null ? '' : r[4]).trim() === '',   // nominal belum diisi (beda dengan sengaja Rp0)
         dompet: String(r[5] || '').trim() || BELUM_DIATUR,
         untuk: String(r[6] || '').trim() || BELUM_DIATUR,
         catatan: String(r[7] || '').trim()
@@ -2642,7 +2942,28 @@ function bacaBudgetRinci() {
 
 // ============ PENGATURAN & DAFTAR SUB ============
 function getPengaturanBudget() {
-  return { dompet: DOMPET_LIST, bagi: DOMPET_BAGI, untuk: UNTUK_LIST, belum: BELUM_DIATUR, kategoriKeluar: getKategoriList('Keluar') };
+  const daftar = getDaftarUntuk(), ikon = {};
+  daftar.forEach(function (x) { ikon[x.nama] = x.ikon; });
+  return {
+    dompet: DOMPET_LIST, bagi: DOMPET_BAGI, untuk: daftar.map(function (x) { return x.nama; }), ikonUntuk: ikon,
+    belum: BELUM_DIATUR, kategoriKeluar: getKategoriList('Keluar')
+  };
+}
+
+/** Semua data yang dibutuhkan halaman Form, dalam satu kali panggil. */
+function getDataForm() {
+  return { masuk: getKategoriList('Masuk'), keluar: getKategoriList('Keluar'), petaSub: getDaftarSubKategori(), pengaturan: getPengaturanBudget() };
+}
+
+/** Tambah sub-kategori langsung dari form transaksi (masuk ke budget periode tanggal transaksi itu). */
+function tambahSubDariTransaksi(data) {
+  data = data || {};
+  const tgl = /^\d{4}-\d{2}-\d{2}$/.test(String(data.tanggal || '')) ? parseTanggalStr(data.tanggal) : new Date();
+  const hasil = simpanBudgetRinci({
+    periode: bulanKeyDariTanggalCutoff(tgl), kategori: data.kategori, sub: data.sub, budget: data.budget || '',
+    dompet: data.dompet, untuk: data.untuk, catatan: ''
+  });
+  return { success: true, kategori: hasil.kategori, sub: hasil.sub, petaSub: getDaftarSubKategori(), pengaturan: getPengaturanBudget() };
 }
 
 /**
@@ -2671,7 +2992,7 @@ function getBudgetEditor(periode) {
   const semua = bacaBudgetRinci();
   const rinci = semua.filter(function (r) { return r.periode === periode; });
   const katRinci = {};
-  rinci.forEach(function (r) { katRinci[kunciTeks(r.kategori)] = true; });
+  rinci.forEach(function (r) { if (!r.kosong) katRinci[kunciTeks(r.kategori)] = true; });
   const legacy = getBudgetBulan(periode).filter(function (b) { return !katRinci[kunciTeks(b.kategori)] && angkaBudget(b.budget) > 0; });
   const lalu = periodeSebelumnya(periode);
   const r = rentangPeriodeBudget(periode);
@@ -2680,7 +3001,7 @@ function getBudgetEditor(periode) {
     nama: namaPeriode(periode),
     rentang: rentangTeksId(r.start, r.end),
     items: rinci.map(function (x) {
-      return { id: x.id, kategori: x.kategori, sub: x.sub, budget: x.budget, dompet: x.dompet, untuk: x.untuk, catatan: x.catatan };
+      return { id: x.id, kategori: x.kategori, sub: x.sub, budget: x.budget, kosong: x.kosong, dompet: x.dompet, untuk: x.untuk, catatan: x.catatan };
     }),
     legacy: legacy.map(function (b) { return { kategori: b.kategori, budget: angkaBudget(b.budget) }; }),
     periodeLalu: lalu,
@@ -2724,12 +3045,13 @@ function simpanBudgetRinci(data) {
   if (!kategori) throw new Error('Kategori wajib diisi.');
   const sub = String(data.sub || '').trim().replace(/,/g, ' ').replace(/\s+/g, ' ');
   if (!sub) throw new Error('Nama sub-kategori wajib diisi.');
-  const budget = Math.round(Number(data.budget));
+  const budgetKosong = data.budget === '' || data.budget == null;
+  const budget = budgetKosong ? 0 : Math.round(Number(data.budget));
   if (isNaN(budget) || budget < 0) throw new Error('Nominal budget tidak valid.');
   const dompet = String(data.dompet || '').trim();
   if (DOMPET_LIST.indexOf(dompet) === -1 && dompet !== DOMPET_BAGI) throw new Error('Pilih dompet: ' + DOMPET_LIST.join(', ') + ' atau ' + DOMPET_BAGI + '.');
-  const untuk = String(data.untuk || '').trim();
-  if (UNTUK_LIST.indexOf(untuk) === -1) throw new Error('Pilih untuk siapa: ' + UNTUK_LIST.join(', ') + '.');
+  let untuk = String(data.untuk || '').trim();
+  if (!untuk) throw new Error('Pilih untuk siapa.');
   const catatan = String(data.catatan || '').trim();
 
   const lock = LockService.getScriptLock();
@@ -2744,22 +3066,41 @@ function simpanBudgetRinci(data) {
     })[0];
     if (dobel) throw new Error('Sub-kategori "' + sub + '" sudah ada di kategori ' + kategori + ' pada periode ini.');
 
-    const nilai = [periode, kategori, sub, budget, dompet, untuk, catatan];
+    untuk = pastikanUntuk(untuk);   // nama baru otomatis masuk daftar
+    const nilai = [periode, kategori, sub, budgetKosong ? '' : budget, dompet, untuk, catatan];
     if (id) {
       const lama = rows.filter(function (r) { return r.id === id; })[0];
       if (!lama) throw new Error('Sub-kategori tidak ditemukan (mungkin sudah dihapus). Silakan muat ulang.');
       sh.getRange(lama.baris, 2).setNumberFormat('@');
       sh.getRange(lama.baris, 2, 1, nilai.length).setValues([nilai]);
-      return { success: true, id: id, kategori: kategori };
+      // Ganti nama sub: transaksi di periode ini ikut berganti nama.
+      if (lama.sub !== sub && kunciTeks(lama.kategori) === kunciTeks(kategori)) gantiNamaSubDiTransaksi(periode, kategori, lama.sub, sub);
+      return { success: true, id: id, kategori: kategori, sub: sub };
     }
     const idBaru = 'BR' + Utilities.getUuid().slice(0, 6).toUpperCase();
     const baris = Math.max(sh.getLastRow(), 1) + 1;
     sh.getRange(baris, 2).setNumberFormat('@');
     sh.getRange(baris, 1, 1, nilai.length + 1).setValues([[idBaru].concat(nilai)]);
-    return { success: true, id: idBaru, kategori: kategori };
+    return { success: true, id: idBaru, kategori: kategori, sub: sub };
   } finally {
     lock.releaseLock();
   }
+}
+
+function gantiNamaSubDiTransaksi(periode, kategori, subLama, subBaru) {
+  const sh = ambilItemTransaksiSheet();
+  const items = ambilItemTransaksi();
+  if (!items.length) return;
+  const r = rentangPeriodeBudget(periode);
+  let ubah = false;
+  const kolom = items.map(function (it) {
+    if (it.jenis === 'Keluar' && kunciTeks(it.kategori) === kunciTeks(kategori) && kunciTeks(it.sub) === kunciTeks(subLama) && dalamRentang(it.tanggal, r.start, r.end)) {
+      ubah = true;
+      return [subBaru];
+    }
+    return [it.sub];
+  });
+  if (ubah) sh.getRange(2, 7, kolom.length, 1).setValues(kolom);
 }
 
 function hapusBudgetRinci(id) {
@@ -2790,7 +3131,7 @@ function salinBudgetRinci(dari, ke) {
     rows.filter(function (r) { return r.periode === ke; }).forEach(function (r) { ada[kunciTeks(r.kategori) + '|' + kunciTeks(r.sub)] = true; });
     const baru = asal
       .filter(function (r) { return !ada[kunciTeks(r.kategori) + '|' + kunciTeks(r.sub)]; })
-      .map(function (r) { return ['BR' + Utilities.getUuid().slice(0, 6).toUpperCase(), ke, r.kategori, r.sub, r.budget, r.dompet, r.untuk, r.catatan]; });
+      .map(function (r) { return ['BR' + Utilities.getUuid().slice(0, 6).toUpperCase(), ke, r.kategori, r.sub, r.kosong ? '' : r.budget, r.dompet, r.untuk, r.catatan]; });
     if (baru.length) {
       const sh = ambilSheetBudgetRinci();
       const mulai = Math.max(sh.getLastRow(), 1) + 1;
@@ -2813,6 +3154,7 @@ function salinBudgetRinci(dari, ke) {
  * Mengembalikan fungsi(item) -> { dompet, untuk, cocok } berdasarkan sub-kategori item.
  * Urutan: sub di periode transaksi -> sub yang sama di periode terbaru ->
  * kalau semua sub di kategori itu punya dompet/untuk yang sama, pakai itu -> "Belum diatur".
+ * "Untuk siapa" yang diisi langsung di transaksi (it.untuk) selalu diutamakan.
  */
 function buatPenentuBudget(rinciSemua) {
   const perSub = {}, perSubAkhir = {}, perKat = {}, perKatAkhir = {};
@@ -2831,6 +3173,11 @@ function buatPenentuBudget(rinciSemua) {
   });
   function tunggal(obj) { const k = Object.keys(obj); return k.length === 1 ? k[0] : BELUM_DIATUR; }
   return function (it) {
+    const p = dariBudget(it);
+    if (it.untuk) p.untuk = it.untuk;
+    return p;
+  };
+  function dariBudget(it) {
     const periode = bulanKeyDariTanggalCutoff(it.tanggal);
     if (it.sub) {
       const ks = kunciTeks(it.kategori) + '|' + kunciTeks(it.sub);
@@ -2839,7 +3186,7 @@ function buatPenentuBudget(rinciSemua) {
     }
     const k = perKat[periode + '|' + kunciTeks(it.kategori)] || perKatAkhir[kunciTeks(it.kategori)];
     return { dompet: k ? tunggal(k.dompet) : BELUM_DIATUR, untuk: k ? tunggal(k.untuk) : BELUM_DIATUR, cocok: false };
-  };
+  }
 }
 
 // ============ ANALISA BUDGET SATU PERIODE ============
@@ -2852,32 +3199,43 @@ function hitungAnalisaBudget(periodeKey, allItems, hariIni, rinciSemua) {
   const kat = {}, urutKat = [];
   function ambilKat(nama) {
     const k = kunciTeks(nama);
-    if (!kat[k]) { kat[k] = { kategori: nama, budget: 0, terpakai: 0, subs: [], tanpaSub: 0, dirinci: false }; urutKat.push(k); }
+    if (!kat[k]) { kat[k] = { kategori: nama, budget: 0, lama: 0, terpakai: 0, subs: [], tanpaSub: 0, dirinci: false }; urutKat.push(k); }
     return kat[k];
   }
   rinci.forEach(function (r) {
     const k = ambilKat(r.kategori);
     k.dirinci = true;
-    k.subs.push({ id: r.id, nama: r.sub, budget: r.budget, dompet: r.dompet, untuk: r.untuk, catatan: r.catatan, terpakai: 0 });
+    k.subs.push({ id: r.id, nama: r.sub, budget: r.budget, kosong: r.kosong, dompet: r.dompet, untuk: r.untuk, catatan: r.catatan, terpakai: 0 });
   });
   getBudgetBulan(periodeKey).forEach(function (b) {
     const k = ambilKat(b.kategori);
-    if (!k.dirinci) k.budget += angkaBudget(b.budget);
+    k.lama += angkaBudget(b.budget);
   });
   Object.keys(kat).forEach(function (k) {
-    if (kat[k].dirinci) kat[k].budget = kat[k].subs.reduce(function (s, x) { return s + x.budget; }, 0);
+    const totalSub = kat[k].subs.reduce(function (s, x) { return s + x.budget; }, 0);
+    // Sub yang nominalnya belum diisi tidak menghapus budget kategori lama; sub yang sengaja Rp0 tetap dihitung Rp0.
+    kat[k].pakaiLama = kat[k].lama > 0 && kat[k].subs.every(function (x) { return x.kosong; });
+    kat[k].budget = kat[k].pakaiLama ? kat[k].lama : totalSub;
   });
   items.forEach(function (it) {
     const k = ambilKat(it.kategori);
     k.terpakai += it.harga;
-    const s = it.sub ? k.subs.filter(function (x) { return kunciTeks(x.nama) === kunciTeks(it.sub); })[0] : null;
-    if (s) s.terpakai += it.harga; else k.tanpaSub += it.harga;
+    if (!it.sub) { k.tanpaSub += it.harga; return; }
+    let s = k.subs.filter(function (x) { return kunciTeks(x.nama) === kunciTeks(it.sub); })[0];
+    if (!s) {
+      // Sub dipakai di transaksi tapi belum ada di budget periode ini: tetap tampil sebagai baris sendiri.
+      const p = penentu({ tanggal: it.tanggal, kategori: it.kategori, sub: it.sub });
+      s = { id: '', nama: it.sub, budget: 0, dompet: p.dompet, untuk: p.untuk, catatan: '', terpakai: 0, diluarBudget: true };
+      k.subs.push(s);
+    }
+    s.terpakai += it.harga;
   });
 
   // ---- Pembagian dompet, untuk siapa, kelompok ----
   const dompet = {}, untuk = {}, kelompok = {};
   DOMPET_LIST.forEach(function (d) { dompet[d] = { nama: d, budget: 0, terpakai: 0, kelompok: {} }; });
-  UNTUK_LIST.forEach(function (u) { untuk[u] = { nama: u, budget: 0, terpakai: 0 }; });
+  const urutanUntuk = namaUntukList();
+  urutanUntuk.forEach(function (u) { untuk[u] = { nama: u, budget: 0, terpakai: 0 }; });
   function tambahDompet(nama, field, jumlah, kel) {
     bagiKeDompet(nama, jumlah).forEach(function (p) {
       if (!dompet[p[0]]) dompet[p[0]] = { nama: p[0], budget: 0, terpakai: 0, kelompok: {} };
@@ -2895,23 +3253,18 @@ function hitungAnalisaBudget(periodeKey, allItems, hariIni, rinciSemua) {
     if (!kelompok[kel]) kelompok[kel] = { nama: kel, budget: 0, terpakai: 0 };
     kelompok[kel].budget += K.budget;
     kelompok[kel].terpakai += K.terpakai;
-    if (K.dirinci) {
+    if (!K.pakaiLama) {
       K.subs.forEach(function (s) {
         tambahDompet(s.dompet, 'budget', s.budget, kel);
-        tambahDompet(s.dompet, 'terpakai', s.terpakai);
         tambahUntuk(s.untuk, 'budget', s.budget);
-        tambahUntuk(s.untuk, 'terpakai', s.terpakai);
       });
     } else {
       tambahDompet(BELUM_DIATUR, 'budget', K.budget, kel);
       tambahUntuk(BELUM_DIATUR, 'budget', K.budget);
     }
   });
-  // Pengeluaran tanpa sub-kategori: ikut aturan kategori (kalau semua sub di kategori itu sama).
+  // Pengeluaran: ikut isian di transaksi, lalu sub-kategorinya, lalu aturan kategorinya.
   items.forEach(function (it) {
-    const K = kat[kunciTeks(it.kategori)];
-    const s = it.sub && K ? K.subs.filter(function (x) { return kunciTeks(x.nama) === kunciTeks(it.sub); })[0] : null;
-    if (s) return;
     const p = penentu(it);
     tambahDompet(p.dompet, 'terpakai', it.harga);
     tambahUntuk(p.untuk, 'terpakai', it.harga);
@@ -2922,7 +3275,7 @@ function hitungAnalisaBudget(periodeKey, allItems, hariIni, rinciSemua) {
     .filter(function (K) { return K.budget > 0 || K.terpakai > 0; })
     .map(function (K) {
       return {
-        kategori: K.kategori, kelompok: kelompokKategori(K.kategori), dirinci: K.dirinci,
+        kategori: K.kategori, kelompok: kelompokKategori(K.kategori), dirinci: K.dirinci && !K.pakaiLama,
         budget: K.budget, terpakai: K.terpakai, sisa: K.budget - K.terpakai,
         persen: K.budget > 0 ? Math.round(K.terpakai / K.budget * 100) : 0,
         tanpaBudget: K.budget === 0,
@@ -2938,8 +3291,8 @@ function hitungAnalisaBudget(periodeKey, allItems, hariIni, rinciSemua) {
 
   // ---- Konsentrasi: pos (sub-kategori / kategori tanpa rincian) terbesar ----
   const pos = [];
-  daftar.forEach(function (K) {
-    if (K.dirinci) K.subs.forEach(function (s) { if (s.budget > 0) pos.push({ nama: s.nama, kategori: K.kategori, budget: s.budget, terpakai: s.terpakai, dompet: s.dompet, untuk: s.untuk }); });
+  urutKat.map(function (k) { return kat[k]; }).forEach(function (K) {
+    if (!K.pakaiLama) K.subs.forEach(function (s) { if (s.budget > 0) pos.push({ nama: s.nama, kategori: K.kategori, budget: s.budget, terpakai: s.terpakai, dompet: s.dompet, untuk: s.untuk }); });
     else if (K.budget > 0) pos.push({ nama: K.kategori, kategori: K.kategori, budget: K.budget, terpakai: K.terpakai, dompet: BELUM_DIATUR, untuk: BELUM_DIATUR, kategoriSaja: true });
   });
   pos.sort(function (a, b) { return b.budget - a.budget; });
@@ -2976,9 +3329,10 @@ function hitungAnalisaBudget(periodeKey, allItems, hariIni, rinciSemua) {
 
   return {
     budget: daftar,
-    total: { budget: totalBudget, terpakai: totalTerpakai, sisa: totalBudget - totalTerpakai, sisaHari: sisaHari },
+    total: { budget: totalBudget, terpakai: totalTerpakai, sisa: totalBudget - totalTerpakai, sisaHari: sisaHari,
+      hariTotal: selisihHari(rentang.start, rentang.end) + 1 },
     dompet: keDaftar(dompet, DOMPET_LIST.concat([BELUM_DIATUR])),
-    untuk: keDaftar(untuk, UNTUK_LIST.concat([BELUM_DIATUR])).filter(function (x) { return x.budget > 0 || x.terpakai > 0; }),
+    untuk: keDaftar(untuk, urutanUntuk.concat([BELUM_DIATUR])).filter(function (x) { return x.budget > 0 || x.terpakai > 0; }),
     kelompok: keDaftar(kelompok, URUTAN_KELOMPOK).filter(function (x) { return x.budget > 0 || x.terpakai > 0; }),
     konsentrasi: { top: top, jumlahPos: pos.length, pos80: n80 },
     adaRincian: rinci.length > 0
@@ -3042,3 +3396,6 @@ function getRincianItemGrup(dimensi, nilai, opsi, jenis) {
   hasil.sort(function (a, b) { return b.waktu - a.waktu; });
   return hasil;
 }
+
+
+function awalJalan_() { CACHE_UNTUK_ = null; CACHE_PERIODE_ = null; }

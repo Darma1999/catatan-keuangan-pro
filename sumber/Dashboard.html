@@ -100,6 +100,7 @@
     .budget-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 6px; }
     .budget-top .nm { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .budget-top .pc { font-size: 12px; font-weight: 800; flex-shrink: 0; }
+    .budget-bawah span { white-space: nowrap; }
     .budget-bawah { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); font-weight: 600; margin-top: 5px; }
 
     /* ---------- Transaksi ---------- */
@@ -126,7 +127,7 @@
     .field .item-baris input, .field .item-baris select { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; min-width: 0; }
     .item-baris select { -webkit-appearance: none; appearance: none; }
     .item-baris .hapus-item { width: 38px; border: 0; border-radius: 10px; background: var(--expense-soft); color: var(--expense); font-weight: 800; cursor: pointer; }
-    .pesan-error { display: none; background: var(--expense-soft); color: var(--expense); padding: 10px 12px; border-radius: 12px; font-size: 12.5px; font-weight: 700; margin-bottom: 12px; }
+    .pesan-error { display: none; background: var(--expense-soft); color: var(--expense); padding: 10px 12px; border-radius: 12px; font-size: 12.5px; font-weight: 700; margin: 12px 0; }
     .total-besar { font-weight: 800 !important; color: var(--income) !important; font-size: 16px !important; }
     .detail-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 2px; border-bottom: 1px solid var(--border); }
     .detail-row:last-child { border-bottom: 0; }
@@ -163,7 +164,7 @@
     .chev-kat { transition: transform .2s ease; color: var(--muted); width: 16px; height: 16px; flex-shrink: 0; }
     .kat-blok.buka .chev-kat { transform: rotate(90deg); }
     .badge-sub { font-size: 10.5px; font-weight: 800; color: var(--primary); background: var(--primary-soft); padding: 1px 7px; border-radius: 99px; margin-left: 6px; }
-    .sub-list { display: none; margin: -2px 0 10px 52px; border-left: 2px solid var(--border); padding-left: 12px; }
+    .sub-list { display: none; margin: -2px 0 10px 16px; border-left: 2px solid var(--border); padding-left: 12px; }
     .kat-blok.buka .sub-list { display: block; }
     .sub-row { padding: 9px 0; border-bottom: 1px dashed var(--border); cursor: pointer; }
     .sub-row:last-child { border-bottom: 0; }
@@ -220,8 +221,39 @@
     .pilih-grup button { border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); border-radius: 99px; padding: 8px 13px; font-size: 13px; font-weight: 700; cursor: pointer; }
     .pilih-grup button.aktif { background: var(--text); color: var(--bg); border-color: var(--text); }
     .hasil-nominal { font-size: 12.5px; font-weight: 800; color: var(--primary); margin-top: 6px; min-height: 17px; }
-    .field .item-baris .item-sub { grid-column: 1 / 4; }
+    .field .item-baris select { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%238a94a8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>"); background-repeat: no-repeat; background-position: right 9px center; padding-right: 24px; text-align: left; text-align-last: left; text-overflow: ellipsis; }
     .detail-row .kt { font-size: 11.5px; color: var(--primary); font-weight: 700; margin-top: 2px; }
+    /* ---------- Tab, sorotan, periode, untuk siapa ---------- */
+    .tab-bar { display: flex; gap: 4px; margin-top: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 4px; box-shadow: var(--shadow-sm); }
+    .tab-bar button { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text-2); padding: 9px 4px; border-radius: 10px; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .tab-bar button.aktif { background: var(--primary); color: var(--primary-ink); }
+    .panel { display: none; }
+    .panel.aktif { display: block; }
+    .panel > .card:first-child { margin-top: 4px; }
+    .sorot { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .sorot:last-child { border-bottom: 0; padding-bottom: 0; }
+    .sorot:first-child { padding-top: 0; }
+    .sorot .si { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; flex-shrink: 0; }
+    .sorot .st { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 700; line-height: 1.4; }
+    .sorot .st small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+    .bar-waktu { position: relative; }
+    .bar-waktu i { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; background: var(--text); }
+    .tgl-periode { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; }
+    .tgl-periode .k { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+    .tgl-periode .v { font-size: 13.5px; font-weight: 800; }
+    .link-btn { border: 0; background: var(--primary-soft); color: var(--primary); border-radius: 10px; padding: 8px 12px; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+    .judul-aksi { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 18px 0 10px; }
+    .judul-aksi .sub-judul { margin: 0; }
+    .sub-aksi { display: flex; gap: 8px; padding: 10px 0 4px; }
+    .sub-kanan { margin-left: auto; white-space: nowrap; display: inline-flex; align-items: center; }
+    .sub-ubah { border: 0; background: transparent; color: var(--primary); font-size: 12px; font-weight: 800; padding: 4px 0 4px 8px; cursor: pointer; }
+    .pilih-grup button.baru { border-style: dashed; border-color: var(--primary); color: var(--primary); background: transparent; }
+    .pilih-grup button.baru.aktif { background: var(--primary); color: var(--primary-ink); }
+    .untuk-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .untuk-row .nm { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .untuk-row .nm small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .field .item-baris .item-sub.kosong, .field .item-baris .item-untuk.kosong { color: var(--muted); }
+    .field .item-baris .item-untuk { grid-column: 2 / 4; }
     .fab {
       position: fixed; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); z-index: 50;
       width: 46px; height: 46px; border-radius: 15px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
@@ -272,11 +304,17 @@
         <button class="chip" data-tipe="custom">Custom</button>
         <button class="chip" data-tipe="semua">Semua</button>
       </div>
+      <nav class="tab-bar" id="tabBar">
+        <button class="aktif" data-tab="ringkasan">Ringkasan</button>
+        <button data-tab="budget">Budget</button>
+        <button data-tab="analisa">Analisa</button>
+        <button data-tab="transaksi">Transaksi</button>
+      </nav>
     </div>
     <div>
       <div class="periode-extra" id="boxPeriode">
         <div class="field">
-          <label for="selPeriode">Pilih periode (cut-off tanggal 25)</label>
+          <label for="selPeriode">Pilih periode budget</label>
           <select id="selPeriode" class="input"></select>
         </div>
       </div>
@@ -304,6 +342,7 @@
     <div class="card" id="gagal" style="display:none;"></div>
 
     <div id="konten" style="display:none;">
+      <div class="panel aktif" data-panel="ringkasan">
       <section class="hero">
         <div class="hero-top">
           <span class="hero-label" id="heroLabel">Saldo bersih</span>
@@ -324,6 +363,11 @@
           </div>
         </div>
         <div class="hero-banding" id="heroBanding"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><div><h2 class="card-title">Sorotan</h2><div class="card-sub" id="sorotanSub"></div></div></div>
+        <div id="sorotanList"></div>
       </section>
 
       <div class="insight">
@@ -356,6 +400,48 @@
 
       <section class="card">
         <div class="card-head">
+          <div><h2 class="card-title">Tren 6 Periode</h2><div class="card-sub">Ketuk batang untuk membuka periode itu</div></div>
+          <div class="legend-mini"><span><i style="background:var(--income)"></i>Masuk</span><span><i style="background:var(--expense)"></i>Keluar</span></div>
+        </div>
+        <div class="chart" id="chartTren"></div>
+        <div class="chart-info" id="infoTren"></div>
+      </section>
+
+      </div>
+
+      <div class="panel" data-panel="budget">
+      <section class="card" id="kartuBudget">
+        <div class="card-head">
+          <div><h2 class="card-title">Budget</h2><div class="card-sub" id="budgetSub"></div></div>
+          <select id="selBudget" class="input" style="width:auto;max-width:170px;padding:9px 32px 9px 12px;font-size:13px;font-weight:700;"></select>
+        </div>
+        <div class="tgl-periode">
+          <div style="min-width:0"><div class="k" id="tglPeriodeK">Tanggal periode</div><div class="v" id="tglPeriodeV"></div></div>
+          <button class="link-btn" id="btnUbahPeriode">Ubah tanggal</button>
+        </div>
+        <div class="budget-sum" id="budgetSum"></div>
+        <div class="kosong" id="budgetKosong" style="display:none;">Belum ada budget untuk periode ini.</div>
+        <div class="sub-judul">Pembagian dompet</div>
+        <div class="dompet-grid" id="dompetGrid"></div>
+        <div class="info-rinci" id="infoRinci"></div>
+        <button class="btn btn-primary block" id="btnTambahSub" style="margin-bottom:8px">＋ Tambah sub-kategori</button>
+        <button class="btn btn-soft block" id="btnAturBudget">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          Lihat &amp; ubah semua budget</button>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div><h2 class="card-title">Rincian Budget</h2><div class="card-sub">Ketuk kategori untuk melihat sub-kategorinya</div></div>
+        </div>
+        <div id="budgetList"></div>
+      </section>
+
+      </div>
+
+      <div class="panel" data-panel="analisa">
+      <section class="card">
+        <div class="card-head">
           <div><h2 class="card-title">Komposisi</h2><div class="card-sub" id="komposisiSub">Ketuk untuk melihat rinciannya</div></div>
         </div>
         <div class="chips komposisi" id="chipsKomposisi">
@@ -375,51 +461,25 @@
         <div class="kosong" id="donutKosong" style="display:none;">Belum ada data pada periode ini.</div>
       </section>
 
-      <section class="card">
-        <div class="card-head">
-          <div><h2 class="card-title">Tren 6 Periode</h2><div class="card-sub">Ketuk batang untuk membuka periode itu</div></div>
-          <div class="legend-mini"><span><i style="background:var(--income)"></i>Masuk</span><span><i style="background:var(--expense)"></i>Keluar</span></div>
-        </div>
-        <div class="chart" id="chartTren"></div>
-        <div class="chart-info" id="infoTren"></div>
-      </section>
-
-      <section class="card" id="kartuBudget">
-        <div class="card-head">
-          <div><h2 class="card-title">Budget</h2><div class="card-sub" id="budgetSub"></div></div>
-          <select id="selBudget" class="input" style="width:auto;max-width:170px;padding:9px 32px 9px 12px;font-size:13px;font-weight:700;"></select>
-        </div>
-        <div class="budget-sum" id="budgetSum"></div>
-        <div class="kosong" id="budgetKosong" style="display:none;">Belum ada budget untuk periode ini.</div>
-        <div class="sub-judul">Pembagian dompet</div>
-        <div class="dompet-grid" id="dompetGrid"></div>
-        <div class="info-rinci" id="infoRinci"></div>
-        <button class="btn btn-soft block" id="btnAturBudget">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-          Atur budget &amp; sub-kategori</button>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <div><h2 class="card-title">Rincian Budget</h2><div class="card-sub">Ketuk kategori untuk melihat sub-kategorinya</div></div>
-        </div>
-        <div id="budgetList"></div>
-      </section>
-
       <section class="card" id="kartuAnalisa">
         <div class="card-head">
           <div><h2 class="card-title">Analisa Budget</h2><div class="card-sub" id="analisaSub"></div></div>
         </div>
-        <div class="sub-judul">Untuk siapa</div>
+        <div class="judul-aksi"><div class="sub-judul">Untuk siapa</div><button class="link-btn" id="btnAturUntuk">Atur nama</button></div>
         <div id="untukList"></div>
+        <div id="anaLanjut">
         <div class="sub-judul">Struktur budget</div>
         <div class="stack" id="kelompokBar"></div>
         <div class="kel-legend" id="kelompokLegend"></div>
         <div class="sub-judul">Konsentrasi</div>
         <div class="kons-note" id="konsNote"></div>
         <div id="konsList"></div>
+        </div>
       </section>
 
+      </div>
+
+      <div class="panel" data-panel="transaksi">
       <section class="card">
         <div class="card-head">
           <div><h2 class="card-title">Transaksi</h2><div class="card-sub" id="trxSub"></div></div>
@@ -432,12 +492,15 @@
           <button class="aktif" data-jenis="">Semua</button>
           <button data-jenis="Masuk">Masuk</button>
           <button data-jenis="Keluar">Keluar</button>
+          <button data-jenis="TanpaSub">Tanpa sub</button>
         </div>
         <div id="listTransaksi"></div>
         <div class="kosong" id="trxKosong" style="display:none;">Tidak ada transaksi.</div>
         <div class="kosong" id="trxMemuat" style="display:none;">Memuat transaksi…</div>
         <button class="btn btn-ghost lebih" id="btnLebih" style="display:none;">Tampilkan lebih banyak</button>
       </section>
+
+      </div>
 
       <div class="footer" id="footer"></div>
     </div>
@@ -507,7 +570,6 @@
     <div class="sheet">
       <div class="sheet-handle"></div>
       <h3 id="fJudul">Tambah sub-kategori</h3>
-      <div class="pesan-error" id="fError"></div>
       <div class="field">
         <label for="fKat">Kategori</label>
         <select id="fKat"></select>
@@ -519,26 +581,68 @@
         <datalist id="dlSub"></datalist>
       </div>
       <div class="field">
-        <label for="fBudget">Budget (Rp)</label>
+        <label for="fBudget">Budget (Rp), boleh dikosongkan</label>
         <input type="text" id="fBudget" inputmode="decimal" placeholder="Contoh: 150000 · 25000*6 · 1,5jt" autocomplete="off">
         <div class="hasil-nominal angka" id="fHasil"></div>
+      </div>
+      <div class="field">
+        <label>Untuk siapa</label>
+        <div class="pilih-grup" id="fUntuk"></div>
+        <input type="text" id="fUntukBaru" placeholder="Ketik nama, contoh: Mbah Kung" style="display:none;margin-top:8px;" maxlength="40" autocomplete="off">
       </div>
       <div class="field">
         <label>Dompet (uang siapa)</label>
         <div class="pilih-grup" id="fDompet"></div>
       </div>
       <div class="field">
-        <label>Untuk keperluan</label>
-        <div class="pilih-grup" id="fUntuk"></div>
-      </div>
-      <div class="field">
         <label for="fCatatan">Catatan (opsional)</label>
         <input type="text" id="fCatatan" placeholder="Contoh: 30.000 × 30 hari">
       </div>
+      <div class="pesan-error" id="fError"></div>
       <div class="sheet-actions">
         <button class="btn btn-danger" id="btnHapusSub" style="display:none;flex:0 0 auto;">Hapus</button>
         <button class="btn btn-ghost" id="btnBatalSub">Batal</button>
         <button class="btn btn-primary" id="btnSimpanSub">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SHEET TANGGAL PERIODE ====== -->
+  <div class="sheet-overlay" id="sheetPeriode">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3 id="pJudul">Tanggal periode</h3>
+      <div class="hint" style="margin:-6px 0 14px">Sesuaikan dengan tanggal gajian. Periode berikutnya otomatis mulai sehari setelah tanggal akhir. Bulan lain tidak berubah.</div>
+      <button class="btn btn-soft block" id="btnGajianHariIni" style="margin-bottom:14px"></button>
+      <div class="row">
+        <div class="field"><label for="pMulai">Mulai (gajian)</label><input type="date" id="pMulai"></div>
+        <div class="field"><label for="pAkhir">Sampai</label><input type="date" id="pAkhir"></div>
+      </div>
+      <div class="kons-note" id="pInfo"></div>
+      <div class="pesan-error" id="pError"></div>
+      <div class="sheet-actions">
+        <button class="btn btn-ghost" id="btnResetPeriode">Tanggal biasa</button>
+        <button class="btn btn-primary" id="btnSimpanPeriode">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SHEET ATUR NAMA "UNTUK SIAPA" ====== -->
+  <div class="sheet-overlay" id="sheetUntuk">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3 id="uJudul">Atur "untuk siapa"</h3>
+      <div id="uDaftar"></div>
+      <div id="uForm" style="display:none">
+        <div class="field"><label for="uNama">Nama</label><input type="text" id="uNama" placeholder="Contoh: Mbah Kung, Kantor" maxlength="40" autocomplete="off"></div>
+        <div class="field"><label>Ikon</label><div class="pilih-grup" id="uIkon"></div></div>
+        <div class="field" id="uPindahBox" style="display:none"><label for="uPindah" id="uPindahLabel"></label><select id="uPindah"></select></div>
+        <div class="pesan-error" id="uError"></div>
+        <div class="sheet-actions">
+          <button class="btn btn-danger" id="btnHapusUntuk" style="flex:0 0 auto">Hapus</button>
+          <button class="btn btn-ghost" id="btnBatalUntuk">Kembali</button>
+          <button class="btn btn-primary" id="btnSimpanUntuk">Simpan</button>
+        </div>
       </div>
     </div>
   </div>
@@ -603,7 +707,28 @@
     var IKON_ORANG = { 'Baba': '👨', 'Bubu': '👩', 'Anak': '🧒', 'Bersama': '🏠', 'Orang Tua': '👵', 'Lainnya': '🤝', 'Bagi 2': '➗', 'Belum diatur': '❔' };
     var WARNA_KELOMPOK = { 'Kebutuhan Pokok': '#6366f1', 'Cicilan & Utang': '#f43f5e', 'Tabungan': '#10b981', 'Darurat & Lain-lain': '#f97316', 'Gaya Hidup': '#ec4899' };
     var SINGKAT_KELOMPOK = { 'Kebutuhan Pokok': 'Pokok', 'Cicilan & Utang': 'Cicilan', 'Tabungan': 'Tabungan', 'Darurat & Lain-lain': 'Darurat', 'Gaya Hidup': 'Gaya hidup' };
-    function warnaOrang(n, i) { return WARNA_ORANG[n] || WARNA[(i || 0) % WARNA.length]; }
+    var WARNA_BARU = ['#0891b2', '#c026d3', '#65a30d', '#ea580c', '#2563eb', '#be123c', '#0d9488', '#7c3aed'];
+    function warnaOrang(n) {
+      if (WARNA_ORANG[n]) return WARNA_ORANG[n];
+      var h = 0; for (var i = 0; i < String(n).length; i++) h = (h * 31 + String(n).charCodeAt(i)) % 9973;
+      return WARNA_BARU[h % WARNA_BARU.length];
+    }
+    // Ikon "untuk siapa" mengikuti yang diatur sendiri.
+    function pakaiPengaturan(pg) {
+      if (!pg) return;
+      if (D) D.pengaturanBudget = pg;
+      Object.keys(pg.ikonUntuk || {}).forEach(function (n) { IKON_ORANG[n] = pg.ikonUntuk[n]; });
+    }
+    var tabAktif = 'ringkasan', trxKotor = true, BARU = '__baru';
+    function gantiTab(t, gulir) {
+      tabAktif = t;
+      document.querySelectorAll('#tabBar button').forEach(function (b) { b.classList.toggle('aktif', b.dataset.tab === t); });
+      document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('aktif', p.dataset.panel === t); });
+      if (gulir !== false) window.scrollTo(0, 0);
+      if (D && t === 'transaksi' && trxKotor) muatTransaksi();
+      if (D && t === 'ringkasan') renderGrafik();   // grafik butuh lebar layar, jadi digambar saat tab tampil
+    }
+    function renderGrafik() { renderArus(); renderSaldo(); renderTren(); }
     function tagOrang(n, awalan) {
       var w = warnaOrang(n);
       return '<span class="tag" style="color:' + w + ';background:color-mix(in srgb, ' + w + ' 14%, transparent)">' + (IKON_ORANG[n] || '•') + ' ' + (awalan || '') + esc(n) + '</span>';
@@ -612,7 +737,7 @@
     var jenisFilter = '';
     var daftarTrx = [], tampilTrx = 60;
     var kategoriKeluarList = [], kategoriMasukList = [], kategoriSiap = false;
-    var timerCari = null, nomorMuat = 0;
+    var timerCari = null, nomorMuat = 0, nomorTrx = 0;
 
     function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
     function persenUbah(kini, lalu) {
@@ -626,14 +751,7 @@
       setMemuat(true);
       google.script.run
         .withSuccessHandler(function (d) {
-          if (nomor !== nomorMuat) return;
-          D = d;
-          setMemuat(false);
-          document.getElementById('skeleton').style.display = 'none';
-          document.getElementById('gagal').style.display = 'none';
-          document.getElementById('konten').style.display = 'block';
-          render();
-          muatTransaksi();
+          if (nomor === nomorMuat) terimaData(d);
         })
         .withFailureHandler(function (err) {
           if (nomor !== nomorMuat) return;
@@ -647,18 +765,29 @@
         })
         .getDashboardData(opsi, bulanBudget);
     }
+    function terimaData(d) {
+      D = d;
+      setMemuat(false);
+      document.getElementById('skeleton').style.display = 'none';
+      document.getElementById('gagal').style.display = 'none';
+      document.getElementById('konten').style.display = 'block';
+      render();
+      // Daftar transaksi baru diambil saat tab-nya dibuka, supaya tab lain lebih cepat.
+      trxKotor = true;
+      if (tabAktif === 'transaksi') muatTransaksi();
+    }
     function setMemuat(ya) {
       document.getElementById('btnRefresh').classList.toggle('berputar', ya);
       document.getElementById('konten').style.opacity = ya && D ? '.55' : '1';
     }
 
     function render() {
+      pakaiPengaturan(D.pengaturanBudget);
       renderHero();
+      renderSorotan();
       renderInsight();
-      renderArus();
-      renderSaldo();
+      if (tabAktif === 'ringkasan') renderGrafik();
       renderKomposisi();
-      renderTren();
       renderBudget();
       isiPilihanPeriode();
       document.getElementById('footer').textContent = 'Diperbarui ' + D.diperbarui;
@@ -702,6 +831,54 @@
         ? 'Dibanding ' + D.pembanding.judul + (D.pembanding.judul.indexOf('–') > -1 ? '' : ' (' + D.pembanding.label + ')')
         : 'Seluruh data sejak transaksi pertama';
     }
+    // ================= SOROTAN (ringkasan bahasa sederhana) =================
+    function renderSorotan() {
+      var list = [], t = D.budgetTotal, pg = D.pengaturanBudget;
+      document.getElementById('sorotanSub').textContent = 'Yang perlu kamu tahu · ketuk untuk detail';
+      if (t.budget > 0) {
+        var aman = t.sisa >= 0;
+        list.push({
+          i: aman ? '✅' : '🚨', bg: aman ? '--income-soft' : '--expense-soft', tab: 'budget',
+          t: aman ? 'Budget masih sisa ' + rp(t.sisa) : 'Budget sudah lewat ' + rp(-t.sisa),
+          s: aman && t.sisaHari > 0 ? 'Aman belanja ' + rp(t.sisa / t.sisaHari) + ' per hari, ' + t.sisaHari + ' hari lagi'
+            : 'Terpakai ' + rp(t.terpakai) + ' dari ' + rp(t.budget) + ' · ' + D.bulanBudgetNama
+        });
+        var lewat = D.budget.filter(function (b) { return !b.tanpaBudget && b.sisa < 0; }).sort(function (a, b) { return a.sisa - b.sisa; });
+        if (lewat.length) list.push({
+          i: '⚠️', bg: '--warn-soft', tab: 'budget', t: lewat.length + ' kategori lewat budget',
+          s: lewat.slice(0, 3).map(function (b) { return b.kategori + ' +' + rpS(-b.sisa); }).join(' · ') + (lewat.length > 3 ? ' · dan lainnya' : '')
+        });
+        var dp = (D.budgetDompet || []).filter(function (x) { return x.nama !== pg.belum && x.budget > 0; });
+        if (dp.length) list.push({
+          i: '👛', bg: '--primary-soft', tab: 'budget', t: 'Dompet ' + dp.map(function (x) { return x.nama; }).join(' & '),
+          s: dp.map(function (x) { return x.nama + (x.sisa >= 0 ? ' sisa ' + rpS(x.sisa) : ' lebih ' + rpS(-x.sisa)); }).join(' · ')
+        });
+      } else {
+        list.push({ i: '📝', bg: '--primary-soft', tab: 'budget', t: 'Budget ' + D.bulanBudgetNama + ' belum diisi', s: 'Ketuk untuk mengisi atau menyalin dari periode lalu' });
+      }
+      var un = (D.perUntuk || []).filter(function (x) { return x.kunci !== pg.belum && x.jumlah > 0; });
+      if (un.length && D.ringkasan.keluar > 0) list.push({
+        i: IKON_ORANG[un[0].label] || '👤', bg: '--info-soft', tab: 'analisa', t: 'Paling banyak keluar untuk ' + un[0].label + ': ' + rp(un[0].jumlah),
+        s: un.slice(1, 4).map(function (x) { return x.label + ' ' + rpS(x.jumlah); }).join(' · ') || D.labelRentang
+      });
+      if (D.tanpaSub && D.tanpaSub.item) list.push({
+        i: '🏷️', bg: '--surface-2', tab: 'transaksi', saring: 'TanpaSub', t: D.tanpaSub.item + ' item belum punya sub-kategori',
+        s: 'Total ' + rp(D.tanpaSub.jumlah) + ' · ketuk untuk melengkapi'
+      });
+      var el = document.getElementById('sorotanList');
+      el.innerHTML = list.map(function (x, n) {
+        return '<div class="sorot" data-n="' + n + '"><span class="si" style="background:var(' + x.bg + ')">' + x.i + '</span>' +
+          '<div class="st">' + esc(x.t) + '<small>' + esc(x.s) + '</small></div>' + SVG_CHEV + '</div>';
+      }).join('');
+      el._data = list;
+    }
+    function pilihJenisTrx(j) {
+      jenisFilter = j;
+      document.querySelectorAll('#segJenis button').forEach(function (x) { x.classList.toggle('aktif', x.dataset.jenis === j); });
+      tampilTrx = 60; daftarTrx = []; document.getElementById('listTransaksi').innerHTML = '';
+      muatTransaksi();
+    }
+
     function renderInsight() {
       var r = D.ringkasan;
       document.getElementById('insRata').textContent = rp(r.rataKeluarHarian);
@@ -971,7 +1148,10 @@
       sel.innerHTML = D.daftarPeriode.map(function (p) {
         return '<option value="' + p.key + '"' + (p.key === D.bulanBudget ? ' selected' : '') + '>' + esc(p.nama) + (p.sekarang ? ' •' : '') + '</option>';
       }).join('');
-      document.getElementById('budgetSub').textContent = D.bulanBudgetLabel;
+      var pNow = D.daftarPeriode.filter(function (p) { return p.key === D.bulanBudget; })[0];
+      document.getElementById('budgetSub').textContent = 'Pilih bulan di kanan';
+      document.getElementById('tglPeriodeK').textContent = pNow && pNow.custom ? 'Tanggal periode (diatur sendiri)' : 'Tanggal periode';
+      document.getElementById('tglPeriodeV').textContent = D.bulanBudgetLabel;
       document.getElementById('analisaSub').textContent = D.bulanBudgetNama + ' · ' + D.bulanBudgetLabel;
       var t = D.budgetTotal;
       var sum = document.getElementById('budgetSum');
@@ -986,7 +1166,9 @@
         sum.innerHTML =
           '<div class="atas"><div><div class="kecil">Terpakai</div><div class="besar angka">' + rp(t.terpakai) + '</div></div>' +
           '<div style="text-align:right"><div class="kecil">dari budget</div><div class="angka" style="font-weight:800">' + rp(t.budget) + '</div></div></div>' +
-          '<div class="progress"><span style="width:' + Math.min(100, pctTotal) + '%;background:' + warnaBudget(pctTotal, t.sisa) + '"></span></div>' +
+          '<div class="bar-waktu"><div class="progress"><span style="width:' + Math.min(100, pctTotal) + '%;background:' + warnaBudget(pctTotal, t.sisa) + '"></span></div>' +
+          (t.sisaHari > 0 ? '<i style="left:' + Math.min(99, (t.hariTotal - t.sisaHari + 1) / t.hariTotal * 100) + '%"></i>' : '') + '</div>' +
+          (t.sisaHari > 0 ? '<div class="kecil" style="margin-top:7px">Garis tegak = hari ini (hari ke-' + (t.hariTotal - t.sisaHari + 1) + ' dari ' + t.hariTotal + ')</div>' : '') +
           '<div class="bawah"><span class="' + (t.sisa >= 0 ? 'pos' : 'neg') + '">' + (t.sisa >= 0 ? 'Sisa ' + rp(t.sisa) : 'Lebih ' + rp(-t.sisa)) + '</span><span>' + saran + '</span></div>';
       }
       renderDompet();
@@ -1019,7 +1201,7 @@
       if (!D.budgetDirinci && D.budget.length) {
         info.style.display = 'block';
         info.textContent = 'Budget ' + D.bulanBudgetNama + ' belum dirinci per sub-kategori, jadi belum terbagi ke ' + pg.dompet.join(' / ') +
-          '. Buka "Atur budget", lalu salin dari periode lalu atau tambah sub-kategori.';
+          '. Buka "Lihat & ubah semua budget" untuk menyalin dari periode lalu, atau tambah sub-kategori.';
       } else {
         info.style.display = 'none';
       }
@@ -1041,19 +1223,19 @@
           var ps = x.budget > 0 ? Math.min(100, x.persen) : (x.terpakai > 0 ? 100 : 0);
           var ws = x.budget > 0 ? warnaBudget(x.persen, x.sisa) : 'var(--muted)';
           return '<div class="sub-row" data-kat="' + esc(b.kategori) + '" data-sub="' + esc(x.nama) + '">' +
-            '<div class="sub-top"><span class="nm">' + esc(x.nama) + '</span><span class="angka">' + rp(x.terpakai) + ' / ' + rp(x.budget) + '</span></div>' +
+            '<div class="sub-top"><span class="nm">' + esc(x.nama) + '</span><span class="angka">' + rp(x.terpakai) + (x.budget > 0 ? ' / ' + rp(x.budget) : '') + '</span></div>' +
             '<div class="progress tipis"><span style="width:' + ps + '%;background:' + ws + '"></span></div>' +
-            '<div class="sub-meta">' + tagOrang(x.dompet) + tagOrang(x.untuk, x.untuk === x.dompet ? '' : 'untuk ') +
-            '<span class="sisa angka ' + (x.sisa < 0 ? 'neg' : '') + '">' + (x.sisa >= 0 ? 'sisa ' + rp(x.sisa) : 'lebih ' + rp(-x.sisa)) + '</span></div></div>';
+            '<div class="sub-meta">' + tagOrang(x.dompet, 'dompet ') + tagOrang(x.untuk, 'untuk ') +
+            '<span class="sub-kanan"><span class="sisa angka ' + (x.sisa < 0 && x.budget > 0 ? 'neg' : '') + '">' + (x.budget > 0 ? (x.sisa >= 0 ? 'sisa ' + rpS(x.sisa) : 'lebih ' + rpS(-x.sisa)) : 'belum ada budget') + '</span>' +
+            '<button class="sub-ubah" data-ubah="' + esc(x.id || '') + '">' + (x.id ? 'Ubah' : 'Beri budget') + '</button></span></div></div>';
         }).join('');
         if (b.terpakaiTanpaSub > 0) {
           subs += '<div class="sub-row" data-kat="' + esc(b.kategori) + '" data-sub="">' +
             '<div class="sub-top"><span class="nm" style="color:var(--muted)">Tanpa sub-kategori</span><span class="angka">' + rp(b.terpakaiTanpaSub) + '</span></div>' +
             '<div class="sub-meta"><span class="sisa">ketuk untuk lihat & beri sub-kategori lewat Edit</span></div></div>';
         }
-        if (!b.dirinci) {
-          subs += '<div class="sub-hint">Kategori ini belum dirinci. <a href="#" data-rinci="' + esc(b.kategori) + '" data-budget="' + b.budget + '" style="color:var(--primary);font-weight:800">Rinci sekarang →</a></div>';
-        }
+        if (!b.dirinci && b.budget > 0) subs += '<div class="sub-hint">Budget kategori ini masih gabungan (' + rp(b.budget) + '), belum dibagi per sub-kategori.</div>';
+        subs += '<div class="sub-aksi"><button class="link-btn" data-tambah-sub="' + esc(b.kategori) + '">＋ Tambah sub-kategori</button></div>';
         var buka = katTerbuka[b.kategori] ? ' buka' : '';
         return '<div class="kat-blok' + buka + '">' +
           '<div class="budget-item" data-kategori="' + esc(b.kategori) + '">' +
@@ -1062,7 +1244,7 @@
           '<span class="pc" style="color:' + warna + '">' + (b.tanpaBudget ? '<span class="badge warn">tanpa budget</span>' : b.persen + '%') + '</span></div>' +
           '<div class="progress"><span style="width:' + p + '%;background:' + warna + '"></span></div>' +
           '<div class="budget-bawah angka"><span>' + rp(b.terpakai) + (b.tanpaBudget ? '' : ' / ' + rp(b.budget)) + '</span>' +
-          (b.tanpaBudget ? '' : '<span class="' + (b.sisa >= 0 ? '' : 'neg') + '">' + (b.sisa >= 0 ? 'sisa ' + rp(b.sisa) : 'lebih ' + rp(-b.sisa)) + '</span>') + '</div></div>' +
+          (b.tanpaBudget ? '' : '<span class="' + (b.sisa >= 0 ? '' : 'neg') + '">' + (b.sisa >= 0 ? 'sisa ' + rpS(b.sisa) : 'lebih ' + rpS(-b.sisa)) + '</span>') + '</div></div>' +
           SVG_CHEV.replace('class="chev"', 'class="chev-kat"') + '</div>' +
           '<div class="sub-list">' + subs + '</div></div>';
       }).join('');
@@ -1070,9 +1252,11 @@
 
     function renderAnalisa() {
       var total = D.budgetTotal.budget || 0;
-      var kartu = document.getElementById('kartuAnalisa');
-      kartu.style.display = total > 0 ? 'block' : 'none';
-      if (!total) return;
+      document.getElementById('anaLanjut').style.display = total > 0 ? 'block' : 'none';
+      if (!total) {
+        document.getElementById('untukList').innerHTML = '<div class="kosong">Belum ada budget untuk ' + esc(D.bulanBudgetNama) + '.</div>';
+        return;
+      }
       // Untuk siapa
       document.getElementById('untukList').innerHTML = (D.budgetUntuk || []).map(function (x, i) {
         var w = warnaOrang(x.nama, i), share = x.budget / total * 100;
@@ -1197,7 +1381,7 @@
     function subjudulBudget() { return 'Budget ' + D.bulanBudgetNama + ' · ' + D.bulanBudgetLabel; }
 
     // ================= EDITOR BUDGET =================
-    var ED = null, edPeriode = null, budgetBerubah = false, formSub = null;
+    var ED = null, edPeriode = null, budgetBerubah = false, formSub = null, setelahSub = null;
     function bukaEditorBudget(periode, lalu) {
       edPeriode = periode || D.bulanBudget;
       var selP = document.getElementById('edPeriode');
@@ -1209,9 +1393,30 @@
       CK.bukaSheet('sheetBudget');
       muatEditor(lalu);
     }
+    // Membuka form sub-kategori langsung (tanpa lewat daftar budget). setelah(r) opsional.
+    function bukaFormSubLangsung(id, prefill, periode, setelah) {
+      edPeriode = periode || D.bulanBudget;
+      CK.toast('Membuka form…');
+      google.script.run
+        .withSuccessHandler(function (e) {
+          ED = e; petaSub = e.saranSub || petaSub; pakaiPengaturan(e.pengaturan);
+          var item = id ? e.items.filter(function (x) { return x.id === id; })[0] : null;
+          if (id && !item) { CK.toast('Sub-kategori tidak ditemukan. Muat ulang dulu.', 'err'); return; }
+          var tk = document.getElementById('ck-toast'); if (tk) tk.className = 'toast';
+          bukaFormSub(item, prefill);
+          setelahSub = setelah || null;
+        })
+        .withFailureHandler(function (err) { CK.toast(err.message, 'err'); })
+        .getBudgetEditor(edPeriode);
+    }
+    function selesaiUbahSub() {
+      if (document.getElementById('sheetBudget').classList.contains('tampil')) { budgetBerubah = true; muatEditor(); return; }
+      bulanBudget = edPeriode;
+      muatData();
+    }
     function muatEditor(lalu) {
       google.script.run
-        .withSuccessHandler(function (e) { ED = e; petaSub = e.saranSub || petaSub; renderEditor(); if (lalu) lalu(); })
+        .withSuccessHandler(function (e) { ED = e; petaSub = e.saranSub || petaSub; pakaiPengaturan(e.pengaturan); renderEditor(); if (lalu) lalu(); })
         .withFailureHandler(function (err) { document.getElementById('edIsi').innerHTML = '<div class="kosong" style="color:var(--expense)">' + esc(err.message) + '</div>'; })
         .getBudgetEditor(edPeriode);
     }
@@ -1253,7 +1458,7 @@
           items.map(function (it) {
             return '<div class="ed-item" data-id="' + esc(it.id) + '"><div class="ed-nm">' + esc(it.sub) +
               (it.catatan ? '<div class="c">' + esc(it.catatan) + '</div>' : '') +
-              '<div class="ed-tags">' + tagOrang(it.dompet) + tagOrang(it.untuk, it.untuk === it.dompet ? '' : 'untuk ') + '</div></div>' +
+              '<div class="ed-tags">' + tagOrang(it.dompet, 'dompet ') + tagOrang(it.untuk, 'untuk ') + '</div></div>' +
               '<div class="ed-rp angka' + (it.budget ? '' : ' nol') + '">' + rp(it.budget) + '</div></div>';
           }).join('') + '</div>';
       }).join('');
@@ -1293,6 +1498,7 @@
     function bukaFormSub(item, prefill) {
       var pg = ED.pengaturan;
       prefill = prefill || {};
+      setelahSub = null;
       formSub = { id: item ? item.id : '', sentuhDompet: !!item, sentuhUntuk: !!item };
       var katNow = item ? item.kategori : (prefill.kategori || '');
       var kats = pg.kategoriKeluar.slice();
@@ -1304,43 +1510,53 @@
       document.getElementById('fKatBaru').style.display = 'none';
       document.getElementById('fKatBaru').value = '';
       document.getElementById('fSub').value = item ? item.sub : (prefill.sub || '');
-      document.getElementById('fBudget').value = item ? String(item.budget) : (prefill.budget != null ? String(prefill.budget) : '');
+      document.getElementById('fBudget').value = item ? (!item.kosong ? String(item.budget).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '') : (prefill.budget != null ? String(prefill.budget) : '');
       document.getElementById('fCatatan').value = item ? (item.catatan || '') : '';
       document.getElementById('fDompet').innerHTML = pg.dompet.concat([pg.bagi]).map(function (d) {
         return '<button type="button" data-v="' + esc(d) + '">' + (IKON_ORANG[d] || '') + ' ' + esc(d) + '</button>';
       }).join('');
-      document.getElementById('fUntuk').innerHTML = pg.untuk.map(function (u) {
-        return '<button type="button" data-v="' + esc(u) + '">' + (IKON_ORANG[u] || '') + ' ' + esc(u) + '</button>';
-      }).join('');
+      var daftarUntuk = pg.untuk.slice();
+      if (item && item.untuk !== pg.belum && daftarUntuk.indexOf(item.untuk) === -1) daftarUntuk.push(item.untuk);
+      document.getElementById('fUntuk').innerHTML = daftarUntuk.map(function (u) {
+        return '<button type="button" data-v="' + esc(u) + '">' + esc(IKON_ORANG[u] || '') + ' ' + esc(u) + '</button>';
+      }).join('') + '<button type="button" class="baru" data-v="' + BARU + '">＋ Nama baru</button>';
+      document.getElementById('fUntukBaru').value = '';
+      document.getElementById('fUntukBaru').style.display = 'none';
       pilihTombol('fDompet', item ? item.dompet : pg.dompet[0]);
-      pilihTombol('fUntuk', item ? item.untuk : 'Bersama');
-      document.getElementById('fJudul').textContent = item ? 'Ubah sub-kategori' : 'Tambah sub-kategori';
+      pilihTombol('fUntuk', item ? item.untuk : (daftarUntuk.indexOf('Bersama') > -1 ? 'Bersama' : daftarUntuk[0]));
+      document.getElementById('fJudul').textContent = (item ? 'Ubah sub-kategori' : 'Tambah sub-kategori') + ' · ' + ED.nama;
       document.getElementById('btnHapusSub').style.display = item ? 'inline-flex' : 'none';
       document.getElementById('fError').style.display = 'none';
       isiDatalistSub();
       perbaruiHasilNominal();
-      if (!item && prefill.sub) tebakDompetUntuk();
+      if (!item && (prefill.sub || prefill.kategori)) tebakDompetUntuk();
       CK.bukaSheet('sheetSub');
     }
     // Saran dompet/untuk dari nama sub (mis. "Snack Bubu") atau dari periode lain.
     function tebakDompetUntuk() {
       var pg = ED.pengaturan, kat = document.getElementById('fKat').value, nama = document.getElementById('fSub').value.trim().toLowerCase();
-      if (!nama) return;
+      if (!nama) {
+        if (pg.untuk.indexOf(kat) > -1 && !formSub.sentuhUntuk) pilihTombol('fUntuk', kat);
+        return;
+      }
       var lama = (petaSub[kat] || []).filter(function (x) { return x.nama.toLowerCase() === nama; })[0];
       var d = lama ? lama.dompet : pg.dompet.filter(function (x) { return nama.indexOf(x.toLowerCase()) > -1; })[0];
-      var u = lama ? lama.untuk : (pg.untuk.filter(function (x) { return nama.indexOf(x.toLowerCase()) > -1; })[0] || (kat === 'Anak' ? 'Anak' : (kat === 'Orang Tua' ? 'Orang Tua' : '')));
+      var u = lama ? lama.untuk : (pg.untuk.filter(function (x) { return nama.indexOf(x.toLowerCase()) > -1; })[0] || (pg.untuk.indexOf(kat) > -1 ? kat : ''));
       if (d && !formSub.sentuhDompet) pilihTombol('fDompet', d);
       if (u && !formSub.sentuhUntuk) pilihTombol('fUntuk', u);
     }
-    function errorForm(pesan) { var el = document.getElementById('fError'); el.textContent = pesan; el.style.display = 'block'; }
+    function errorForm(pesan) { var el = document.getElementById('fError'); el.textContent = pesan; el.style.display = 'block'; el.scrollIntoView({ block: 'center' }); }
     function simpanFormSub() {
       var fKat = document.getElementById('fKat');
       var kategori = fKat.value === '__baru' ? document.getElementById('fKatBaru').value.trim() : fKat.value;
       var sub = document.getElementById('fSub').value.trim();
-      var budget = parseNominal(document.getElementById('fBudget').value);
+      var budget = document.getElementById('fBudget').value.trim() ? parseNominal(document.getElementById('fBudget').value) : '';
+      var untuk = nilaiTombol('fUntuk');
+      if (untuk === BARU) untuk = document.getElementById('fUntukBaru').value.trim();
       if (!kategori) return errorForm('Pilih atau isi kategori.');
       if (!sub) return errorForm('Isi nama sub-kategori.');
       if (budget === null) return errorForm('Nominal budget belum benar. Contoh: 150000, 25000*6, atau 1,5jt.');
+      if (!untuk) return errorForm('Pilih atau ketik untuk siapa.');
       var btn = document.getElementById('btnSimpanSub');
       btn.disabled = true; btn.textContent = 'Menyimpan…';
       google.script.run
@@ -1348,20 +1564,20 @@
           btn.disabled = false; btn.textContent = 'Simpan';
           if (ED.pengaturan.kategoriKeluar.indexOf(r.kategori) === -1) { ED.pengaturan.kategoriKeluar.push(r.kategori); kategoriKeluarList.push(r.kategori); }
           CK.tutupSheet('sheetSub');
-          CK.toast('Budget tersimpan.', 'ok');
-          budgetBerubah = true;
-          muatEditor();
+          CK.toast('Sub-kategori "' + r.sub + '" tersimpan.', 'ok');
+          if (setelahSub) { var f = setelahSub; setelahSub = null; f(r, { dompet: nilaiTombol('fDompet'), untuk: untuk }); return; }
+          selesaiUbahSub();
         })
         .withFailureHandler(function (err) { btn.disabled = false; btn.textContent = 'Simpan'; errorForm(err.message); })
         .simpanBudgetRinci({
           id: formSub.id, periode: edPeriode, kategori: kategori, sub: sub, budget: budget,
-          dompet: nilaiTombol('fDompet'), untuk: nilaiTombol('fUntuk'), catatan: document.getElementById('fCatatan').value
+          dompet: nilaiTombol('fDompet'), untuk: untuk, catatan: document.getElementById('fCatatan').value
         });
     }
     function hapusFormSub() {
       if (!formSub.id || !confirm('Hapus sub-kategori ini dari budget ' + ED.nama + '?\n\nTransaksi yang sudah memakai sub-kategori ini tidak ikut terhapus.')) return;
       google.script.run
-        .withSuccessHandler(function () { CK.tutupSheet('sheetSub'); CK.toast('Sub-kategori dihapus.', 'ok'); budgetBerubah = true; muatEditor(); })
+        .withSuccessHandler(function () { CK.tutupSheet('sheetSub'); CK.toast('Sub-kategori dihapus.', 'ok'); selesaiUbahSub(); })
         .withFailureHandler(function (err) { errorForm(err.message); })
         .hapusBudgetRinci(formSub.id);
     }
@@ -1373,12 +1589,141 @@
         .salinBudgetRinci(ED.periodeLalu, edPeriode);
     }
 
+    // ================= TANGGAL PERIODE =================
+    function dariIso(t) { var p = t.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+    function geser(t, n) { var d = dariIso(t); d.setDate(d.getDate() + n); return isoLokal(d); }
+    function bedaHari(a, b) { return Math.round((dariIso(b) - dariIso(a)) / 86400000); }
+    function teksTgl(t) { var d = dariIso(t); return d.getDate() + ' ' + BLN[d.getMonth()] + ' ' + d.getFullYear(); }
+    function cariPeriode(tgl) { return D.daftarPeriode.filter(function (p) { return tgl >= p.mulai && tgl <= p.akhir; })[0]; }
+    function periodeKe(key, n) { var i = D.daftarPeriode.findIndex(function (p) { return p.key === key; }); return D.daftarPeriode[i - n]; } // daftar: terbaru di atas
+    var gajian = null;
+    function bukaPeriode() {
+      var p = D.daftarPeriode.filter(function (x) { return x.key === D.bulanBudget; })[0];
+      document.getElementById('pJudul').textContent = 'Tanggal periode ' + p.nama;
+      document.getElementById('pMulai').value = p.mulai;
+      document.getElementById('pAkhir').value = p.akhir;
+      document.getElementById('pError').style.display = 'none';
+      // Tombol cepat: gajian hari ini. Kalau periode baru saja mulai -> geser mulainya; selain itu -> periode berikutnya mulai hari ini.
+      var kini = isoLokal(new Date()), skr = cariPeriode(kini), b = document.getElementById('btnGajianHariIni');
+      gajian = null;
+      if (skr) {
+        var baruMulai = bedaHari(skr.mulai, kini) <= 13, target = baruMulai ? skr : periodeKe(skr.key, 1);
+        if (target && Math.abs(bedaHari(target.mulai, kini)) <= 13 && target.mulai !== kini) {
+          gajian = { key: target.key, mulai: kini, akhir: target.akhir };
+          b.textContent = '💰 Gajian hari ini: mulai ' + target.nama + ' hari ini (' + teksTgl(kini).replace(/ \d{4}$/, '') + ')';
+        }
+      }
+      b.style.display = gajian ? 'flex' : 'none';
+      infoPeriode();
+      CK.bukaSheet('sheetPeriode');
+    }
+    function infoPeriode() {
+      var m = document.getElementById('pMulai').value, a = document.getElementById('pAkhir').value, el = document.getElementById('pInfo');
+      if (!m || !a || a <= m) { el.textContent = 'Tanggal akhir harus setelah tanggal mulai.'; return; }
+      var lanjut = periodeKe(D.bulanBudget, 1), lalu = periodeKe(D.bulanBudget, -1);
+      el.innerHTML = '<b>' + (bedaHari(m, a) + 1) + ' hari</b> · ' + (lalu ? esc(lalu.nama) + ' berakhir ' + teksTgl(geser(m, -1)) + ' · ' : '') +
+        (lanjut ? esc(lanjut.nama) : 'Periode berikutnya') + ' mulai ' + teksTgl(geser(a, 1));
+    }
+    // mulai kosong = kembali ke tanggal biasa
+    function kirimPeriode(periode, mulai, akhir) {
+      var er = document.getElementById('pError');
+      if (mulai && !(akhir > mulai)) { er.textContent = 'Tanggal akhir harus setelah tanggal mulai.'; er.style.display = 'block'; return; }
+      // Lembar langsung ditutup & tanggal baru langsung tampil; hitungannya menyusul.
+      var nomor = ++nomorMuat;
+      CK.tutupSheet('sheetPeriode');
+      if (mulai && periode === D.bulanBudget) document.getElementById('tglPeriodeV').textContent = teksTgl(mulai) + ' – ' + teksTgl(akhir);
+      document.getElementById('tglPeriodeK').textContent = 'Menyimpan & menghitung ulang…';
+      setMemuat(true);
+      var lambat = setTimeout(function () { CK.toast('Server Google sedang lambat, masih diproses…'); }, 12000);
+      google.script.run
+        .withSuccessHandler(function (r) {
+          clearTimeout(lambat);
+          CK.toast(r.message, 'ok');
+          bulanBudget = periode;
+          if (nomor === nomorMuat) terimaData(r.data);
+        })
+        .withFailureHandler(function (err) {
+          clearTimeout(lambat);
+          setMemuat(false);
+          renderBudget();                       // kembalikan tampilan tanggal lama
+          CK.bukaSheet('sheetPeriode');
+          er.textContent = err.message; er.style.display = 'block';
+        })
+        .simpanPeriodeDanMuat(periode, mulai, akhir, opsi);
+    }
+
+    // ================= ATUR NAMA "UNTUK SIAPA" =================
+    var daftarUntuk = [], untukEdit = null;
+    var PILIHAN_IKON = ['👤', '👨', '👩', '🧒', '👶', '👴', '👵', '🏠', '👪', '🤝', '💼', '🎓', '🚗', '🐱', '🎁', '🕌'];
+    function bukaAturUntuk() {
+      tampilUntuk(false);
+      document.getElementById('uDaftar').innerHTML = '<div class="kosong">Memuat…</div>';
+      CK.bukaSheet('sheetUntuk');
+      google.script.run.withSuccessHandler(function (l) { daftarUntuk = l; renderUntuk(); })
+        .withFailureHandler(function (err) { document.getElementById('uDaftar').innerHTML = '<div class="kosong">' + esc(err.message) + '</div>'; })
+        .getKelolaUntuk();
+    }
+    function tampilUntuk(form) {
+      document.getElementById('uForm').style.display = form ? 'block' : 'none';
+      document.getElementById('uDaftar').style.display = form ? 'none' : 'block';
+      if (!form) document.getElementById('uJudul').textContent = 'Atur "untuk siapa"';
+    }
+    function renderUntuk() {
+      document.getElementById('uDaftar').innerHTML = daftarUntuk.map(function (x, i) {
+        return '<div class="untuk-row" data-i="' + i + '"><span class="ana-ic" style="background:color-mix(in srgb, ' + warnaOrang(x.nama) + ' 16%, transparent)">' + esc(x.ikon) + '</span>' +
+          '<span class="nm">' + esc(x.nama) + '<small>' + (x.dipakai ? 'dipakai di ' + x.dipakai + ' data' : 'belum dipakai') + '</small></span><span class="link-btn">Ubah</span></div>';
+      }).join('') + '<button class="btn btn-primary block" data-i="-1" style="margin-top:14px">＋ Tambah nama</button>';
+    }
+    function bukaFormUntuk(x) {
+      untukEdit = x || null;
+      tampilUntuk(true);
+      document.getElementById('uJudul').textContent = x ? 'Ubah "' + x.nama + '"' : 'Tambah nama';
+      document.getElementById('uNama').value = x ? x.nama : '';
+      var ik = PILIHAN_IKON.slice(); if (x && ik.indexOf(x.ikon) === -1) ik.unshift(x.ikon);
+      document.getElementById('uIkon').innerHTML = ik.map(function (i) { return '<button type="button" data-v="' + esc(i) + '">' + esc(i) + '</button>'; }).join('');
+      pilihTombol('uIkon', x ? x.ikon : '👤');
+      document.getElementById('uError').style.display = 'none';
+      document.getElementById('uPindahBox').style.display = 'none';
+      var h = document.getElementById('btnHapusUntuk'); h.style.display = x && daftarUntuk.length > 1 ? 'inline-flex' : 'none'; h.textContent = 'Hapus';
+    }
+    function errorUntuk(p) { var e = document.getElementById('uError'); e.textContent = p; e.style.display = 'block'; }
+    function selesaiUntuk(r, pesan) {
+      daftarUntuk = r.daftar; pakaiPengaturan(r.pengaturan);
+      CK.toast(pesan, 'ok'); tampilUntuk(false); renderUntuk();
+      muatData(); muatKategoriList();
+    }
+    function kirimUntuk(btn, fn, args, pesan) {
+      var teks = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Menyimpan…';
+      var run = google.script.run
+        .withSuccessHandler(function (r) { btn.disabled = false; btn.textContent = teks; selesaiUntuk(r, pesan); })
+        .withFailureHandler(function (err) { btn.disabled = false; btn.textContent = teks; errorUntuk(err.message); });
+      run[fn].apply(run, args);
+    }
+    function hapusUntukIni() {
+      var box = document.getElementById('uPindahBox'), btn = document.getElementById('btnHapusUntuk');
+      if (btn.textContent === 'Hapus') {        // ketukan pertama: minta kepastian
+        btn.textContent = 'Ya, hapus';
+        if (untukEdit.dipakai) {
+          box.style.display = 'block';
+          document.getElementById('uPindahLabel').textContent = 'Dipakai di ' + untukEdit.dipakai + ' data. Pindahkan ke:';
+          document.getElementById('uPindah').innerHTML = daftarUntuk.filter(function (x) { return x.nama !== untukEdit.nama; })
+            .map(function (x) { return '<option value="' + esc(x.nama) + '">' + esc(x.ikon + ' ' + x.nama) + '</option>'; }).join('');
+        }
+        return;
+      }
+      kirimUntuk(btn, 'hapusUntuk', [untukEdit.nama, untukEdit.dipakai ? document.getElementById('uPindah').value : ''], '"' + untukEdit.nama + '" dihapus.');
+    }
+
     // ================= TRANSAKSI =================
     function muatTransaksi() {
+      trxKotor = false;
+      var nomor = ++nomorTrx;
       var teks = document.getElementById('cari').value;
       document.getElementById('trxMemuat').style.display = daftarTrx.length ? 'none' : 'block';
       google.script.run
         .withSuccessHandler(function (list) {
+          if (nomor !== nomorTrx) return;
           document.getElementById('trxMemuat').style.display = 'none';
           daftarTrx = list || [];
           renderTransaksi();
@@ -1463,11 +1808,14 @@
 
     // ================= EDIT TRANSAKSI (logika sama seperti versi lama) =================
     function muatKategoriList(cb) {
-      var sisa = 3;
-      google.script.run.withSuccessHandler(function (m) { petaSub = m || {}; selesai(); }).withFailureHandler(function () { selesai(); }).getDaftarSubKategori();
-      function selesai() { sisa--; if (sisa === 0) { kategoriSiap = true; if (cb) cb(); } }
-      google.script.run.withSuccessHandler(function (l) { kategoriKeluarList = l || []; selesai(); }).withFailureHandler(selesai).getKategoriList('Keluar');
-      google.script.run.withSuccessHandler(function (l) { kategoriMasukList = l || []; selesai(); }).withFailureHandler(selesai).getKategoriList('Masuk');
+      google.script.run
+        .withSuccessHandler(function (d) {
+          petaSub = d.petaSub || {}; kategoriKeluarList = d.keluar || []; kategoriMasukList = d.masuk || [];
+          kategoriSiap = true;
+          if (cb) cb();
+        })
+        .withFailureHandler(function (err) { CK.toast('Gagal memuat kategori: ' + err.message, 'err'); })
+        .getDataForm();
     }
     function daftarKategoriUntuk(jenis) {
       var list = jenis === 'Masuk' ? kategoriMasukList : kategoriKeluarList;
@@ -1482,15 +1830,42 @@
     function opsiSubHTML(kategori, terpilih) {
       var list = (petaSub[kategori] || []).map(function (x) { return x.nama; });
       if (terpilih && list.indexOf(terpilih) === -1) list.push(terpilih);
-      return '<option value="">' + (list.length ? 'Sub-kategori (opsional)' : 'Belum ada sub-kategori') + '</option>' +
-        list.map(function (n) { return '<option value="' + esc(n) + '"' + (n === terpilih ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+      return '<option value="">Sub-kategori</option>' +
+        list.map(function (n) { return '<option value="' + esc(n) + '"' + (n === terpilih ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
+        '<option value="' + BARU + '">＋ Tambah sub baru…</option>';
     }
-    function aturSubBaris(baris, terpilih) {
-      var sel = baris.querySelector('.item-sub');
+    function opsiUntukHTML(kategori, sub, terpilih) {
+      var pg = D.pengaturanBudget, list = pg.untuk.slice();
+      if (terpilih && list.indexOf(terpilih) === -1) list.push(terpilih);
+      var x = (petaSub[kategori] || []).filter(function (y) { return y.nama === sub; })[0];
+      var auto = x && x.untuk !== pg.belum ? x.untuk : '';
+      return '<option value="">' + (auto ? 'Untuk ' + esc(auto) + ' (otomatis)' : 'Untuk siapa') + '</option>' +
+        list.map(function (n) { return '<option value="' + esc(n) + '"' + (n === terpilih ? ' selected' : '') + '>' + esc((IKON_ORANG[n] || '') + ' ' + n) + '</option>'; }).join('');
+    }
+    function aturSubBaris(baris, terpilih, untuk) {
+      var sel = baris.querySelector('.item-sub'), selU = baris.querySelector('.item-untuk');
       var kat = baris.querySelector('.item-kategori').value;
-      var jenis = document.getElementById('editJenis').value;
-      sel.innerHTML = opsiSubHTML(kat, terpilih === undefined ? sel.value : terpilih);
-      sel.style.display = jenis === 'Keluar' ? '' : 'none';
+      var keluar = document.getElementById('editJenis').value === 'Keluar';
+      sel.innerHTML = opsiSubHTML(kat, terpilih === undefined ? (baris.dataset.sub || '') : terpilih);
+      baris.dataset.sub = sel.value;
+      selU.innerHTML = opsiUntukHTML(kat, sel.value, untuk === undefined ? (baris.dataset.untuk || '') : untuk);
+      baris.dataset.untuk = selU.value;
+      sel.style.display = selU.style.display = keluar ? '' : 'none';
+      sel.classList.toggle('kosong', !sel.value);
+      selU.classList.toggle('kosong', !selU.value);
+    }
+    function gantiSubBaris(baris) {
+      var sel = baris.querySelector('.item-sub');
+      if (sel.value !== BARU) { aturSubBaris(baris, sel.value); return; }
+      sel.value = baris.dataset.sub || '';
+      var kat = baris.querySelector('.item-kategori').value, p = cariPeriode(document.getElementById('editTanggal').value);
+      bukaFormSubLangsung('', { kategori: kat }, p ? p.key : D.bulanBudget, function (r, x) {
+        if (!petaSub[r.kategori]) petaSub[r.kategori] = [];
+        petaSub[r.kategori].push({ nama: r.sub, dompet: x.dompet, untuk: x.untuk });
+        var sk = baris.querySelector('.item-kategori');
+        if (sk.value !== r.kategori) { sk.innerHTML = opsiKategoriItemHTML('Keluar', r.kategori); hitungTurunan(); }
+        aturSubBaris(baris, r.sub, '');
+      });
     }
     function bangunOpsiKategoriUtama(jenis, terpilih) {
       var sel = document.getElementById('editKategori');
@@ -1503,7 +1878,7 @@
       document.querySelectorAll('#editItems .item-baris').forEach(function (b) {
         var jenis = document.getElementById('editJenis').value;
         items.push({ nama: b.querySelector('.item-nama').value.trim(), harga: Number(b.querySelector('.item-harga').value) || 0, kategori: b.querySelector('.item-kategori').value,
-          subKategori: jenis === 'Keluar' ? b.querySelector('.item-sub').value : '' });
+          subKategori: jenis === 'Keluar' ? b.querySelector('.item-sub').value : '', untuk: jenis === 'Keluar' ? b.querySelector('.item-untuk').value : '' });
       });
       return items;
     }
@@ -1535,8 +1910,9 @@
           if (!Array.from(sel.options).some(function (o) { return o.value === kat; })) {
             var opt = document.createElement('option'); opt.value = kat; opt.textContent = kat; sel.appendChild(opt);
           }
+          var ganti = sel.value !== kat;
           sel.value = kat;
-          aturSubBaris(sel.closest('.item-baris'));
+          aturSubBaris(sel.closest('.item-baris'), ganti ? '' : undefined);
         });
       }
       hitungTurunan();
@@ -1544,10 +1920,14 @@
     function onGantiJenisEdit() {
       var jenis = document.getElementById('editJenis').value;
       bangunOpsiKategoriUtama(jenis, null);
-      document.querySelectorAll('#editItems .item-kategori').forEach(function (sel) { sel.innerHTML = opsiKategoriItemHTML(jenis, sel.value); aturSubBaris(sel.closest('.item-baris')); });
+      document.querySelectorAll('#editItems .item-kategori').forEach(function (sel) {
+        var lama = sel.value;
+        sel.innerHTML = opsiKategoriItemHTML(jenis, lama);
+        aturSubBaris(sel.closest('.item-baris'), sel.value === lama ? undefined : '');
+      });
       hitungTurunan();
     }
-    function tambahBarisItem(nama, harga, kategori, sub) {
+    function tambahBarisItem(nama, harga, kategori, sub, untuk) {
       var jenis = document.getElementById('editJenis').value;
       var div = document.createElement('div');
       div.className = 'item-baris';
@@ -1556,12 +1936,14 @@
         '<input type="number" class="item-harga" inputmode="numeric" placeholder="Harga" value="' + (harga ? Number(harga) : '') + '">' +
         '<select class="item-kategori">' + opsiKategoriItemHTML(jenis, kategori || '') + '</select>' +
         '<button type="button" class="hapus-item" title="Hapus item">✕</button>' +
-        '<select class="item-sub"></select>';
+        '<select class="item-sub"></select><select class="item-untuk"></select>';
       document.getElementById('editItems').appendChild(div);
-      aturSubBaris(div, sub || '');
+      aturSubBaris(div, sub || '', untuk || '');
       div.querySelector('.item-nama').addEventListener('input', hitungTurunan);
       div.querySelector('.item-harga').addEventListener('input', hitungTurunan);
       div.querySelector('.item-kategori').addEventListener('change', function () { aturSubBaris(div, ''); hitungTurunan(); });
+      div.querySelector('.item-sub').addEventListener('change', function () { gantiSubBaris(div); });
+      div.querySelector('.item-untuk').addEventListener('change', function () { aturSubBaris(div, undefined, this.value); });
       div.querySelector('.hapus-item').addEventListener('click', function () { div.remove(); hitungTurunan(); });
       hitungTurunan();
     }
@@ -1594,7 +1976,7 @@
             : [{ nama: t.deskripsi || t.kategori || 'Transaksi', harga: t.jumlah, kategori: t.kategori === MULTI ? '' : t.kategori }];
           document.getElementById('editToko').value = t.toko || tebakToko(t.deskripsi, items);
           document.getElementById('editItems').innerHTML = '';
-          items.forEach(function (it) { tambahBarisItem(it.nama, it.harga, it.kategori, it.subKategori); });
+          items.forEach(function (it) { tambahBarisItem(it.nama, it.harga, it.kategori, it.subKategori, it.untuk); });
           hitungTurunan();
         })
         .withFailureHandler(function (err) {
@@ -1650,6 +2032,32 @@
     function pasangEvent() {
       google.script.run.withSuccessHandler(function (l) { document.getElementById('navInvestasi').href = l.investasi; }).getLinkNavigasi();
 
+      document.getElementById('tabBar').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) gantiTab(b.dataset.tab); });
+      document.getElementById('sorotanList').addEventListener('click', function (e) {
+        var el = e.target.closest('.sorot'); if (!el) return;
+        var x = this._data[Number(el.dataset.n)];
+        if (x.saring) trxKotor = false;
+        gantiTab(x.tab);
+        if (x.saring) pilihJenisTrx(x.saring);
+      });
+      document.getElementById('btnTambahSub').addEventListener('click', function () { bukaFormSubLangsung('', {}); });
+      document.getElementById('btnUbahPeriode').addEventListener('click', bukaPeriode);
+      document.getElementById('pMulai').addEventListener('change', infoPeriode);
+      document.getElementById('pAkhir').addEventListener('change', infoPeriode);
+      document.getElementById('btnSimpanPeriode').addEventListener('click', function () { kirimPeriode(D.bulanBudget, document.getElementById('pMulai').value, document.getElementById('pAkhir').value); });
+      document.getElementById('btnResetPeriode').addEventListener('click', function () { kirimPeriode(D.bulanBudget, '', ''); });
+      document.getElementById('btnGajianHariIni').addEventListener('click', function () { kirimPeriode(gajian.key, gajian.mulai, gajian.akhir); });
+      document.getElementById('btnAturUntuk').addEventListener('click', bukaAturUntuk);
+      document.getElementById('uDaftar').addEventListener('click', function (e) { var r = e.target.closest('[data-i]'); if (r) bukaFormUntuk(daftarUntuk[Number(r.dataset.i)]); });
+      document.getElementById('uIkon').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) pilihTombol('uIkon', b.dataset.v); });
+      document.getElementById('btnBatalUntuk').addEventListener('click', function () { tampilUntuk(false); });
+      document.getElementById('btnHapusUntuk').addEventListener('click', hapusUntukIni);
+      document.getElementById('btnSimpanUntuk').addEventListener('click', function () {
+        var nama = document.getElementById('uNama').value.trim();
+        if (!nama) { errorUntuk('Isi namanya dulu.'); return; }
+        kirimUntuk(this, 'simpanUntuk', [{ lama: untukEdit ? untukEdit.nama : '', nama: nama, ikon: nilaiTombol('uIkon') }], '"' + nama + '" tersimpan.');
+      });
+
       document.getElementById('chipsPeriode').addEventListener('click', function (e) {
         var c = e.target.closest('.chip'); if (c) pilihTipe(c.dataset.tipe);
       });
@@ -1685,11 +2093,12 @@
       });
       document.getElementById('selBudget').addEventListener('change', function () { bulanBudget = this.value; muatData(); });
       document.getElementById('budgetList').addEventListener('click', function (e) {
-        var rinci = e.target.closest('[data-rinci]');
-        if (rinci) {
-          e.preventDefault();
-          var kat = rinci.dataset.rinci, nominal = Number(rinci.dataset.budget) || 0;
-          bukaEditorBudget(D.bulanBudget, function () { bukaFormSub(null, { kategori: kat, sub: kat, budget: nominal }); });
+        var ts = e.target.closest('[data-tambah-sub]');
+        if (ts) { bukaFormSubLangsung('', { kategori: ts.dataset.tambahSub }); return; }
+        var ub = e.target.closest('[data-ubah]');
+        if (ub) {
+          var brs = ub.closest('.sub-row');
+          bukaFormSubLangsung(ub.dataset.ubah, ub.dataset.ubah ? null : { kategori: brs.dataset.kat, sub: brs.dataset.sub });
           return;
         }
         var sr = e.target.closest('.sub-row');
@@ -1750,6 +2159,9 @@
       });
       document.getElementById('fUntuk').addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return; formSub.sentuhUntuk = true; pilihTombol('fUntuk', b.dataset.v);
+        var inp = document.getElementById('fUntukBaru');
+        inp.style.display = b.dataset.v === BARU ? 'block' : 'none';
+        if (b.dataset.v === BARU) inp.focus();
       });
       document.getElementById('btnBatalSub').addEventListener('click', function () { CK.tutupSheet('sheetSub'); });
       document.getElementById('btnSimpanSub').addEventListener('click', simpanFormSub);
@@ -1758,9 +2170,7 @@
       document.getElementById('cari').addEventListener('input', function () { clearTimeout(timerCari); timerCari = setTimeout(function () { tampilTrx = 60; muatTransaksi(); }, 400); });
       document.getElementById('segJenis').addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
-        jenisFilter = b.dataset.jenis;
-        this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('aktif', x === b); });
-        tampilTrx = 60; muatTransaksi();
+        pilihJenisTrx(b.dataset.jenis);
       });
       document.getElementById('btnLebih').addEventListener('click', function () { tampilTrx += 60; renderTransaksi(); });
       document.getElementById('listTransaksi').addEventListener('click', function (e) {
@@ -1789,15 +2199,14 @@
         if (window.innerWidth === lebarLalu) return;
         lebarLalu = window.innerWidth;
         clearTimeout(timerResize);
-        timerResize = setTimeout(function () { if (D) { renderArus(); renderSaldo(); renderTren(); } }, 200);
+        timerResize = setTimeout(function () { if (D && tabAktif === 'ringkasan') renderGrafik(); }, 200);
       });
-      document.addEventListener('ck-tema', function () { if (D) { renderArus(); renderSaldo(); renderTren(); renderKomposisi(); } });
+      document.addEventListener('ck-tema', function () { if (D) { if (tabAktif === 'ringkasan') renderGrafik(); renderKomposisi(); } });
     }
 
     document.addEventListener('DOMContentLoaded', function () {
       pasangEvent();
       muatData();
-      muatKategoriList();
     });
   </script>
 </body>

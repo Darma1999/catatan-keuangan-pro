@@ -343,6 +343,10 @@
     var dari = aktif;
     tampil(h);
     if (!dimuat[h] || (h === 'dashboard' && dari === 'input')) muat(h);
+    else if (h === 'input' && dari === 'dashboard') {
+      // Sub-kategori / "untuk siapa" bisa baru diubah di Dashboard: segarkan pilihannya tanpa menghapus isian.
+      try { var w = $('f-input').contentWindow; w.muatSemuaKategori(w.refreshKategoriOptionsSemuaBaris); } catch (e) {}
+    }
   }
   // Link antar-halaman dari kode asli (mis. tombol Investasi di Dashboard).
   window.bukaUrl = function (url) {
